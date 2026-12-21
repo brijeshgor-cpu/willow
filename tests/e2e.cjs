@@ -15,7 +15,9 @@ const bat = (p, secs, late) => p.evaluate(async ([secs, late]) => {
 (async () => {
   const b = await chromium.launch();
   const jobs = {
-    async plays() { const p = await open(b); await p.click('.go'); const r = await bat(p, 16, 0); console.log('drives', JSON.stringify(r)); assert(r.balls >= 3 && r.runs > 0); return p; },
+    async plays() { const p = await open(b); await p.click('.go'); let balls = 0, runs = 0; // deliveries are random, so the scripted batter may get out: judge three innings together
+      for (let i = 0; i < 3; i++) { const r = await bat(p, 8, 0); console.log('drives', JSON.stringify(r)); balls += r.balls; runs += r.runs; await p.evaluate(() => WILLOW.app.again()); }
+      assert(balls >= 3 && runs > 0, `${balls} balls, ${runs} runs`); return p; },
     async out() { const p = await open(b); await p.click('.go'); await bat(p, 40, 0.5); await p.waitForSelector('#panel.over', { timeout: 15000 }); await p.click('[data-v=out]'); await p.waitForTimeout(900); assert(await p.isVisible('#skip')); await p.click('#skip'); await p.click('[data-a=again]'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => WILLOW.app.state), 'play'); assert.equal(await p.evaluate(() => JSON.parse(localStorage['willow:stats']).innings), 1); return p; },
     async upright() { const p = await open(b, { viewport: { width: 393, height: 660 } }); await p.click('.go'); await p.waitForTimeout(150); await p.tap('[data-a=go]'); const box = await p.evaluate(() => [document.documentElement.classList.contains('side'), WILLOW.view.w, WILLOW.view.h]); assert.deepEqual(box, [true, 660, 393]);
       const c = await p.evaluate(() => { const i = WILLOW.input; return [innerWidth - i.home.y, i.home.x, i.r]; }); await p.mouse.move(c[0], c[1]); await p.mouse.down(); await p.mouse.move(c[0], c[1] - c[2] * 0.7); assert(await p.evaluate(() => WILLOW.input.x < -0.5 && Math.abs(WILLOW.input.y) < 0.1), 'up the screen is backlift'); await p.mouse.up();
