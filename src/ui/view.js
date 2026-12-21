@@ -10,7 +10,7 @@ const SOIL = { green: ['#93A56C', '#768A52'], hard: ['#D6C8A6', '#B5A682'], dry:
 const LIGHT = { ...DARK, app: '#E4ECE8', sky0: '#B9D5DA', sky1: '#E6EFE6', far: '#A3BDB4', mid: '#86A698', wall: '#F2EFE4', roof: '#7D5647', screen: '#FFFFFF', lawnFar: '#5C8A69', lawn: '#528260', lawnAlt: '#4C7A59', lawnNear: '#416A50', ink: '#14252B', dim: '#4C5F66', shade: 'rgba(20,40,34,.3)', stick: 'rgba(16,27,32,.16)', stickLine: 'rgba(16,27,32,.55)', knob: '#F3D594', skin: '#B27C56', white3: '#B0B5AE', helmet: '#1D4752' };
 
 export class View {
-  constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.bg = document.createElement('canvas'); this.batter = new Batter(); this.trail = []; this.flash = null; this.mode = 'dark'; this.pitch = 'standard'; this.lefty = false; }
+  constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.bg = document.createElement('canvas'); this.batter = new Batter(); this.trail = []; this.flash = null; this.mode = 'dark'; this.pitch = 'standard'; this.hero = false; this.lefty = false; }
   get L() { return this.mode === 'light' ? LIGHT : DARK; }
   layout(w, h, safe, reserve = 0) {
     this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -20,6 +20,9 @@ export class View {
     const spare = ah - H * this.s; // tall screens put the spare height under the pitch, where the controls are
     this.top = safe.t + Math.min(spare * 0.3, 120); this.ground = this.top + (F.top + F.strip) * this.s;
     this.x0 = safe.l + (aw - W * this.s) / 2 + (F.strip - F.left) * this.s; // screen x of world 0 (unmirrored)
+    if (this.hero) { // menus: a close-up of the batter, with room for the menu beside or below
+      const tall = h > w; this.s = tall ? Math.min(h * 0.145, w * 0.3) : Math.min(ah * 0.36, aw * 0.17); this.ground = tall ? h * (h < 720 ? 0.33 : 0.36) : Math.min(h - safe.b - ah * 0.13, h / 2 + this.s * 1.05); const v = tall ? w * 0.42 : safe[this.lefty ? 'r' : 'l'] + aw * 0.135; this.x0 = v - 0.55 * this.s;
+    }
     this.paint();
   }
   sx(x) { const v = this.x0 + x * this.s; return this.lefty ? this.w - v : v; }
@@ -33,6 +36,7 @@ export class View {
     const lo = -(this.h - this.ground) / this.s - 1, hi = this.ground / this.s + 1, xl = -30, xr = 40, hz = 0.62, rect = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const g = c.createLinearGradient(0, Math.max(hi, F.top), 0, hz); g.addColorStop(0, L.sky0); g.addColorStop(1, L.sky1); rect(g, xl, hz, xr - xl, hi - hz + 1);
     const hills = (col, base, amp, f, ph) => { c.fillStyle = col; c.beginPath(); c.moveTo(xl, hz - 0.1); for (let x = xl; x <= xr; x += 0.1) c.lineTo(x, base + amp * (Math.sin(x * f + ph) + 0.55 * Math.sin(x * f * 2.3 + ph * 2) + 0.16 * Math.abs(Math.sin(x * f * 9)))); c.lineTo(xr, hz - 0.1); c.fill(); };
+    if (this.hero) { const x = 1.5, y = 1.25, r = 3.6, k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, this.mode === 'light' ? 'rgba(255,214,140,.85)' : 'rgba(234,178,104,.5)'); k.addColorStop(0.45, this.mode === 'light' ? 'rgba(255,224,170,.3)' : 'rgba(214,140,92,.17)'); k.addColorStop(1, 'rgba(214,140,92,0)'); c.fillStyle = k; c.fillRect(x - r, hz, r * 2, r * 2); }
     hills(L.far, 1.32, 0.13, 0.55, 1); hills(L.mid, 0.94, 0.07, 1.5, 4);
     // pavilion
     rect(L.wall, 5.1, 0.6, 1.9, 0.5); c.fillStyle = L.roof; c.beginPath(); c.moveTo(4.95, 1.08); c.lineTo(5.3, 1.4); c.lineTo(5.95, 1.4); c.lineTo(6.05, 1.56); c.lineTo(6.15, 1.4); c.lineTo(6.8, 1.4); c.lineTo(7.15, 1.08); c.fill();
@@ -44,6 +48,7 @@ export class View {
     const [soil, edge] = SOIL[this.pitch] || [L.pitch, L.pitchEdge]; c.fillStyle = soil; c.beginPath(); c.moveTo(-1.35, 0.13); c.lineTo(xr, 0.13); c.lineTo(xr, -0.2); c.lineTo(-1.5, -0.2); c.fill(); rect(edge, -1.5, -0.225, xr, 0.03);
     c.fillStyle = edge; c.globalAlpha = 0.45; for (const [px, w] of [[2.4, 0.5], [3.3, 0.8], [4.6, 0.45]]) { c.beginPath(); c.ellipse(px, -0.03, w, 0.05, 0, 0, 7); c.fill(); } c.globalAlpha = 1; this.surface(c, edge);
     c.strokeStyle = L.crease; c.lineWidth = 0.035; for (const cx of [0.02, F.creaseX]) { c.beginPath(); c.moveTo(cx + 0.03, 0.125); c.lineTo(cx - 0.045, -0.195); c.stroke(); }
+    if (this.hero) return this.screen(c);
     // outside the field of play
     c.globalAlpha = 0.45; rect(L.app, xl, F.top + F.strip, xr - xl, hi); c.globalAlpha = 0.5; rect(L.app, xl, lo, F.left - F.strip - xl, F.top + F.strip - lo); rect(L.app, F.right + F.strip, lo, xr, F.top + F.strip - lo); c.globalAlpha = 1;
     for (const z of ZONES) this.zone(c, z);

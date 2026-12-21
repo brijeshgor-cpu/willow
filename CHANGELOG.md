@@ -2,6 +2,9 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.4.1 (2026-12-21): new menu
+The menus now show a close-up of the batter, without the scoring zones, fading into the options. One large Bat button, a swatch of the chosen pitch beside it, a row of mode cards with icons, and icon buttons for help, statistics and settings. The menu still never scrolls, down to 568 by 320. No gameplay changes.
+
 ## 0.4.0 (2026-12-21): pitches, a target and bigger moments
 No changes to the bat, collisions, zones or run values. On the standard pitch the bowling is unchanged too.
 

@@ -110,7 +110,7 @@ function finish(inn) {
 app.pause = () => { if (app.state !== 'play') return; sound.murmur(0); app.state = 'paused'; input.reset(); app.show('pause'); };
 app.resume = () => { hide(); app.state = 'play'; hud(app.inn.world.done); $('hud').hidden = false; last = 0; };
 app.look = () => { view.pitch = PITCHES[app.set.pitch] ? app.set.pitch : 'standard'; resize(); };
-app.menu = () => { app.inn = null; sound.murmur(0); fx.reset(); replay = null; path = null; app.state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; app.show('menu'); app.look(); };
+app.menu = () => { app.inn = null; sound.murmur(0); fx.reset(); fx.want = 0.4; replay = null; path = null; app.state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; app.show('menu'); app.look(); };
 app.replay = which => { const f = which === 'out' ? shotFrames : bestShot?.frames; if (!f?.length) return; replay = { f, t: 0 }; hide(); $('skip').hidden = false; view.trail.length = 0; };
 const endReplay = () => { replay = null; $('skip').hidden = true; app.show('over'); };
 $('skip').onclick = endReplay; $('pause').onclick = () => app.pause();
@@ -142,9 +142,9 @@ function resize() {
   const side = !!app.side && upright(), vw = innerWidth, w = side ? innerHeight : vw, h = side ? vw : innerHeight, tall = h > w;
   const safe = side ? { t: dev.r, r: dev.b, b: dev.l, l: dev.t } : dev; // turned a quarter clockwise, the phone's top is our left
   input.map = side ? e => ({ x: e.clientY, y: vw - e.clientX }) : e => ({ x: e.clientX, y: e.clientY });
-  root.classList.toggle('side', side); root.classList.toggle('tall', tall); root.classList.toggle('short', h <= 420);
+  root.classList.toggle('side', side); root.classList.toggle('tall', tall); root.classList.toggle('short', h <= 420); root.classList.toggle('narrow', !tall && w <= 700);
   root.style.setProperty('--lw', w + 'px'); root.style.setProperty('--lh', h + 'px'); for (const k in safe) root.style.setProperty('--' + k, safe[k] + 'px');
-  view.layout(w, h, safe); input.layout(w, h, safe);
+  view.hero = app.state === 'menu'; view.layout(w, h, safe); input.layout(w, h, safe);
   const st = root.style, xs = [view.sx(FIELD.left), view.sx(FIELD.right)].sort((a, b) => a - b), pad = tall ? 10 : 14; // score sits inside the zones
   st.setProperty('--hx', xs[0] + pad + 'px'); st.setProperty('--hr', w - xs[1] + pad + 'px'); st.setProperty('--hy', (tall ? view.ground + 0.62 * view.s + 14 : view.sy(FIELD.top) + 9) + 'px'); st.setProperty('--ly', (tall ? view.ground + 0.62 * view.s + 74 : view.ground + 0.27 * view.s) + 'px'); st.setProperty('--pt', Math.min(h * 0.5, view.ground + 0.62 * view.s) + 'px');
   document.getElementById('hud').classList.toggle('flip', app.set.lefty);

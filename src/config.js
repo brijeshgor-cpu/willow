@@ -1,6 +1,6 @@
 // Every physical and tuning constant lives here. Units are SI (m, kg, s, rad) unless the name says otherwise.
 // Change a value, bump VERSION, re-run `npm test` and `npm run balance`, and log it in CHANGELOG.md.
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 
 export const PHYSICS = {
   hz: 240,               // fixed simulation rate; rendering interpolates between ticks

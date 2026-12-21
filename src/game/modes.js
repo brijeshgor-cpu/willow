@@ -9,11 +9,11 @@ export const CHASES = [
 ];
 export const MODES = {
   endless: { id: 'endless', name: 'Endless innings', blurb: 'One wicket. The bowling gets harder as you score.', ranked: true },
-  six: { id: 'six', name: 'Six ball challenge', short: 'Most runs from six balls', blurb: 'As many as you can from six deliveries.', balls: 6, level: 30, ranked: true },
-  daily: { id: 'daily', name: 'Daily over', short: 'Same six balls for all', blurb: 'The same six balls for everyone, new each day.', balls: 6, level: 45, ranked: true, daily: true },
-  hundred: { id: 'hundred', name: 'The hundred', short: '100 in the fewest balls', blurb: 'Reach 100 in as few balls as you can.', target: 100, ranked: true },
-  chase: { id: 'chase', name: 'Pressure chase', short: 'Four short targets', blurb: 'Four short scenarios with a target.', ranked: true },
-  nets: { id: 'nets', name: 'Training nets', short: 'Practise any delivery', blurb: 'Pick a delivery, slow it down, practise. Nothing is recorded.', nets: true },
+  six: { id: 'six', name: 'Six ball challenge', blurb: 'As many as you can from six deliveries.', balls: 6, level: 30, ranked: true },
+  daily: { id: 'daily', name: 'Daily over', blurb: 'The same six balls for everyone, new each day.', balls: 6, level: 45, ranked: true, daily: true },
+  hundred: { id: 'hundred', name: 'The hundred', blurb: 'Reach 100 in as few balls as you can.', target: 100, ranked: true },
+  chase: { id: 'chase', name: 'Pressure chase', blurb: 'Four short scenarios with a target.', ranked: true },
+  nets: { id: 'nets', name: 'Training nets', blurb: 'Pick a delivery, slow it down, practise. Nothing is recorded.', nets: true },
 };
 export function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 // Everyone gets the same pitch on the same day.

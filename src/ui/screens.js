@@ -10,21 +10,33 @@ const head = (t, a = 'back', l = 'Back') => `<div class="head"><h2>${t}</h2><but
 const names = { ...Object.fromEntries(Object.values(MODES).map(m => [m.id, m.name])), ...Object.fromEntries(CHASES.map(c => [c.id, c.name])) };
 const nameOf = k => names[k] || (/^(endless|adaptive)/.test(k) ? endlessName(k) : k), pitchName = k => (k === 'random' ? 'Surprise' : (PITCHES[k] || PITCHES.standard).name) + ' pitch';
 
+// Line icons on a 24 unit grid.
+const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="2.4" fill="currentColor" stroke="none"/>`;
+const ICON = {
+  how: icon('<path d="M8.6 9a3.5 3.5 0 1 1 5.2 3.1c-1.2.7-1.8 1.3-1.8 2.6"/><path d="M12 18.6v.1"/>'), stats: icon('<path d="M5 20v-7M12 20V5M19 20v-10"/>'),
+  settings: icon('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/>'),
+  six: icon([5, 12, 19].map(x => dot(x, 8) + dot(x, 16)).join('')), daily: icon('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
+  hundred: icon('<path d="M3.5 8.5 6 7v10"/><rect x="9" y="7" width="5" height="10" rx="2.5"/><rect x="16.5" y="7" width="5" height="10" rx="2.5"/>'),
+  chase: icon('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12v.1"/>'), nets: icon('<path d="M4 20V5h16v15M4 10h16M4 15h16M9.3 5v15M14.7 5v15"/>'),
+};
+const swatch = k => `<i class="soil ${k}" aria-hidden="true"></i>`;
+
 export const screens = {
   menu(p, app) {
-    const S = app.stats, bk = endlessKey(app.set.adaptive, app.set.pitch), D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
-    const tile = (a, v, name, blurb, em) => `<button data-a="${a}" data-v="${v}"><b>${name}</b><em>${esc(em ?? '')}</em><small>${blurb}</small></button>`;
-    p.innerHTML = `<div class="head"><h1>Willow</h1><button class="chip" data-a="go" data-v="how">How to play</button><button class="chip" data-a="go" data-v="settings">Settings</button></div>
-      <div class="start"><button class="go" data-a="play" data-v="endless">Bat<span>${S.best[bk] ? `Best ${S.best[bk]}` : 'Endless'}</span></button>
-      <button class="cond" data-a="go" data-v="setup"><b>${pitchName(app.set.pitch)}</b><small>Adaptive bowler ${app.set.adaptive ? 'on' : 'off'}</small></button></div>
-      <div class="tiles">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => tile('play', k, MODES[k].name, k === 'daily' ? pitchName(dayPitch(dayKey())) + ' today' : MODES[k].short, best[k])).join('')}${tile('go', 'stats', 'Statistics', 'High scores and form')}</div>`;
+    const S = app.stats, bk = endlessKey(app.set.adaptive, app.set.pitch), day = dayKey(), today = S.daily.results[day], won = CHASES.filter(c => S.chases[c.id]?.won).length;
+    const top = v => `<button class="round" data-a="go" data-v="${v}" aria-label="${{ how: 'How to play', stats: 'Statistics', settings: 'Settings' }[v]}">${ICON[v]}</button>`, card = (k, name, note) => `<button data-a="play" data-v="${k}">${ICON[k]}<b>${name}</b><small>${esc(note)}</small></button>`;
+    p.innerHTML = `<div class="head"><h1>Willow</h1>${top('how')}${top('stats')}${top('settings')}</div>
+      <div class="start"><button class="go" data-a="play" data-v="endless"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14252B"/><path d="M19.5 15.5v17l14-8.5z" fill="#EAC781" stroke="#EAC781" stroke-width="2.5" stroke-linejoin="round"/></svg><span><b>Bat</b><small>${S.best[bk] ? `Your best: ${S.best[bk]}` : 'How long can you last?'}</small></span></button>
+      <button class="cond" data-a="go" data-v="setup">${swatch(app.set.pitch)}<span><b>${pitchName(app.set.pitch)}</b><small>Adaptive bowler ${app.set.adaptive ? 'on' : 'off'}</small></span></button></div>
+      <div class="cards">${card('six', 'Six balls', S.best.six ? `Best ${S.best.six}` : 'Most runs')}${card('daily', 'Daily', today ? `Today ${today.runs}` : pitchName(dayPitch(day)))}${card('hundred', 'Hundred', S.hundred.balls ? `${S.hundred.balls} balls` : 'Race to it')}${card('chase', 'Chase', `Won ${won}/4`)}${card('nets', 'Nets', 'Practise')}</div>`;
     click(p, { play: k => k === 'endless' ? app.endless() : (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
   },
   setup(p, app) {
-    const s = app.set, tile = (k, name, note, v) => `<button data-a="pitch" data-v="${k}" aria-pressed="${s.pitch === k}"><b>${name}</b><em>${esc(v ?? '')}</em><small>${note}</small></button>`;
+    const s = app.set, tile = (k, name, note, v) => `<button data-a="pitch" data-v="${k}" aria-pressed="${s.pitch === k}">${swatch(k)}<b>${name}</b><em>${esc(v ?? '')}</em><small>${note}</small></button>`;
     p.innerHTML = `<div class="head"><h2>Set up</h2><button class="chip" data-a="back">Back</button><button class="chip hot" data-a="play">Bat</button></div>
       <div class="adapt"><span>Adaptive bowler<small class="dim">Learns your weaknesses</small></span><button class="switch" role="switch" aria-label="Adaptive bowler, learns your weaknesses" aria-checked="${s.adaptive}" data-a="adapt"></button></div>
-      <div class="tiles" role="group" aria-label="Pitch">${PLAY_PITCHES.map(k => tile(k, PITCHES[k].name, PITCHES[k].note, app.stats.best[endlessKey(s.adaptive, k)])).join('')}${tile('random', 'Surprise me', 'A new pitch each innings')}</div>`;
+      <div class="tiles" role="group" aria-label="Pitch">${PLAY_PITCHES.map(k => tile(k, PITCHES[k].name, PITCHES[k].note, app.stats.best[endlessKey(s.adaptive, k)])).join('')}${tile('random', 'Surprise me', 'New every innings')}</div>`;
     const redo = () => { app.save(); app.look(); app.show('setup'); }; click(p, { back: app.menu, play: app.endless, adapt: () => { s.adaptive = !s.adaptive; redo(); }, pitch: k => { s.pitch = k; redo(); } });
   },
   turn(p, app, go) {
