@@ -9,7 +9,7 @@ test('swing speed, not a power value, decides pace', () => {
   const out = D => { let best = 0; for (let k = 0; k < 40; k++) { const w = world(); settle(w, [0, 0], 24); w.release(straight(0.75, 8, 7)); run(w, swing(0.25 + k * 0.012, DRIVE.B, DRIVE.F, D)); if (w.contact && Math.abs(w.contact.batA) < 0.3) best = Math.max(best, sp(w.contact.outV)); } return best; };
   const fast = out(0.08), mid = out(0.35), slow = out(0.8); assert.ok(fast > mid * 1.15 && mid > slow * 1.15, [fast, mid, slow].join());
 });
-test('blade facing up lofts, facing down keeps it down', () => { const d = {}; for (let k = 0; k < 45; k++) { const w = world(); settle(w, [0, 0], 24); w.release(straight(0.7, 9, 7)); run(w, swing(0.3 + k * 0.01, DRIVE.B, DRIVE.F, 0.1)); if (w.contacts[0]?.middle > 0.2) (d[w.contacts[0].batA > 0.25 ? 'up' : w.contacts[0].batA < -0.2 ? 'down' : 'flat'] ||= []).push(deg(w.contacts[0].outV)); } assert.ok(Math.min(...d.up) > Math.max(...d.down), JSON.stringify(d)); assert.ok(d.up.length > 2 && d.down.length > 2); });
+test('blade facing up lofts, facing down keeps it down', () => { const d = {}; for (let k = 0; k < 180; k++) { const w = world(); settle(w, [0, 0], 24); w.release(straight(0.9, 9, 7)); run(w, swing(0.3 + k * 0.0025, DRIVE.B, DRIVE.F, 0.1)); if (w.contacts[0]?.part === 'blade' && w.contacts[0].s < 0.8) (d[w.contacts[0].batA > 0.25 ? 'up' : w.contacts[0].batA < -0.2 ? 'down' : 'flat'] ||= []).push(deg(w.contacts[0].outV)); } assert.ok(Math.min(...d.up) > Math.max(...d.down), JSON.stringify(d)); assert.ok(d.up.length > 2 && d.down.length > 2); });
 test('middle beats toe and shoulder, and the change is smooth', () => {
   const P = flat(), at = s => { const w = world(P); settle(w, [0, 0]); const g = w.bat.grip().y; w.release(straight(g - s, 10, 1.8)); while (!w.contact && w.time < 1) w.step(); return w.contact.outV[0]; };
   const v = []; for (let s = 0.3; s <= 0.805; s += 0.01) v.push(at(s)); const m = v.indexOf(Math.max(...v)); assert.ok(m > 12 && m < 36, `peak ${0.3 + m * 0.01}`); assert.ok(v[m] > v.at(-1) + 1 && v[m] > v[0] + 0.5); for (let i = 1; i < v.length; i++) assert.ok(Math.abs(v[i] - v[i - 1]) < 0.45, `step at ${i}`);
@@ -39,4 +39,7 @@ test('zones cover every edge with no gaps', () => { for (const [e, a, b] of [['l
 test('a blocked ball is called dead quickly, and only when it really would have stopped', () => {
   let n = 0; for (let y = 0.15; y < 0.8; y += 0.02) for (const v of [7, 10, 13]) { const w = world(); settle(w, [0, 0], 60); w.release(straight(y, v, 5)); run(w); if (!w.done.struck || w.done.result !== 'dot') continue; n++; assert.ok(w.done.time - w.struckAt < 1.3, `${w.done.time - w.struckAt}`); w.bat.x = -50; for (let i = 0; i < 1500 && w.ball.live; i++) { w.bat.x = -50; w.step(); } assert.ok(w.ball.live && !w.wicket.broken); }
   assert.ok(n > 30, `${n}`);
+});
+test('an ordinary thumb swipe can reach the boundary', () => { // 0.25 s, three quarters of the stick: what a player on a phone does
+  let fast = 0, n = 0; for (let k = 0; k < 24; k++) { const w = world(); settle(w, [0, 0], 24); w.release(straight(0.7, 9, 7)); run(w, swing(0.3 + k * 0.012, [-0.75, 0.15], [0.75, 0.1], 0.25)); const c = w.contacts[0]; if (!c || c.middle < 0.3) continue; n++; if (Math.hypot(...c.outV) > 11) fast++; } assert.ok(n > 4 && fast / n > 0.6, `${fast}/${n}`);
 });

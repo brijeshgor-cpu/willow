@@ -27,17 +27,18 @@ export const BOTS = {
   },
   guard: () => () => [0, 0],
   block: (d, r) => hold([-0.12 + jit(r, 0.05), Math.max(-0.4, Math.min(0.9, (d.info.creaseY - 0.45) * 1.2 + jit(r, 0.15)))]), // gets behind the line, no swing
-  timing: (d, r) => swing(d.info.creaseT - 0.17 + jit(r, 0.04), DRIVE.B, DRIVE.F, DRIVE.D),
+  timing: (d, r) => swing(d.info.creaseT - 0.09 + jit(r, 0.04), DRIVE.B, DRIVE.F, DRIVE.D),
+  thumb: (d, r) => swing(d.info.creaseT - 0.09 + jit(r, 0.045), [-0.75, 0.15], [0.75, 0.1], 0.24), // a real thumb: slower, shorter, less exact
   skilled: (d, r) => { // picks a shot for the height, plays late and along the ground, leaves what he can
     const y = d.info.creaseY, e = jit(r, 0.022);
     if (!d.info.hitsWicket && y > 0.95) return () => [-0.9, -0.3];
     const S = y > 0.85 ? HIGH : y < 0.25 ? PUSH : DRIVE;
-    return swing(d.info.creaseT - 0.13 + e, S.B, S.F, S.D);
+    return swing(d.info.creaseT - 0.06 + e, S.B, S.F, S.D);
   },
   expert: (d, r) => { // looks ahead at a few shots and picks the one that stays safe if mistimed
     let best = null;
     if (!d.info.hitsWicket) best = { v: 0, plan: () => [-0.9, -0.3] };
-    for (const S of [DRIVE, PUSH, HIGH]) for (let k = -0.26; k <= -0.02; k += 0.02) {
+    for (const S of [DRIVE, PUSH, HIGH]) for (let k = -0.2; k <= 0.04; k += 0.02) {
       const at = e => swing(d.info.creaseT + k + e, S.B, S.F, S.D); let v = 0; for (const e of [-0.02, -0.01, 0, 0.01, 0.02]) v += value(tryBall(d, at(e))) / 5;
       if (!best || v > best.v) best = { v, plan: at(jit(r, 0.013)) };
     }

@@ -6,7 +6,7 @@ const bat = (p, secs, late) => p.evaluate(async ([secs, late]) => {
   const { app, input } = WILLOW, el = document.getElementById('field'), sgn = app.set.lefty ? -1 : 1, o = { calls: new Set(), ms: [] }, r = input.r, h = () => input.home, side = document.documentElement.classList.contains('side'), ev = (t, x, y) => { const X = h().x + sgn * x * r, Y = h().y - y * r; el.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', clientX: side ? innerWidth - Y : X, clientY: side ? X : Y, bubbles: true, cancelable: true })); };
   ev('pointerdown', 0, 0); const end = performance.now() + secs * 1000; let last = performance.now();
   while (performance.now() < end && app.state === 'play') {
-    const i = app.inn, t = i.phase === 'live' ? i.world.time : -1, s = t < 0 ? 9 : t - (i.delivery.info.creaseT - 0.13 + late); const k = Math.max(0, Math.min(1, s / 0.1));
+    const i = app.inn, t = i.phase === 'live' ? i.world.time : -1, s = t < 0 ? 9 : t - (i.delivery.info.creaseT - 0.07 + late); const k = Math.max(0, Math.min(1, s / 0.1));
     if (t < 0) ev('pointermove', 0, 0); else ev('pointermove', -0.8 + 1.6 * k, 0.2); o.calls.add(document.getElementById('call').textContent);
     await new Promise(q => requestAnimationFrame(q)); const n = performance.now(); o.ms.push(n - last); last = n;
   }

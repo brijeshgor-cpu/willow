@@ -33,7 +33,7 @@ const loop = new FixedStep(1 / PHYSICS.hz, () => {
   if (app.state === 'play') {
     const inn = app.inn; if (inn.over) return;
     if (inn.phase === 'ready') input.relax(1 / PHYSICS.hz);
-    const [x, y] = input.read(); inn.setStick(x, y); inn.step(); cur = inn.world.frame();
+    input.tick(1 / PHYSICS.hz); const [x, y] = input.read(); inn.setStick(x, y); inn.step(); cur = inn.world.frame();
     if (inn.phase !== 'ready') { rec.push(cur); if (rec.length > RULES.replaySeconds * PHYSICS.hz) rec.shift(); }
   } else { const t = (animT += 1 / PHYSICS.hz); idle.setStick(-0.09 + 0.07 * Math.sin(t * 2.1), 0.03 * Math.sin(t * 4.2)); idle.step(); cur = idle.frame(); }
 });

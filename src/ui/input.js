@@ -11,7 +11,7 @@ export class Input {
   mine(x) { return this.set.lefty ? x < this.w * 0.62 : x > this.w * 0.38; }
   down(e) {
     if (!this.enabled || this.id !== null) return; const p = this.map(e); if (!this.mine(p.x)) return; e.preventDefault(); this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
-    this.last = p;
+    this.last = p; this.back = false;
     if (this.set.control === 'joystick') { const d = Math.hypot(p.x - this.home.x, p.y - this.home.y); this.base = d < this.r * 1.5 ? this.home : p; this.absolute(e); }
   }
   move(e) {
@@ -25,10 +25,12 @@ export class Input {
     if (m <= z) return this.put(0, 0); const k = (m - z) / (1 - z) * this.set.sensitivity / m; this.put(x * k, y * k);
   }
   put(x, y) { const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } this.x = x; this.y = y; }
-  up(e) { if (e.pointerId !== this.id) return; this.id = null; if (this.set.control === 'joystick') { this.put(0, 0); this.base = this.home; } }
+  up(e) { if (e.pointerId !== this.id) return; this.id = null; if (this.set.control === 'joystick') { this.back = true; this.base = this.home; } }
   // The physics world is mirrored, not the batter's idea of forward.
   read() { return [this.set.lefty ? -this.x : this.x, this.y]; }
+  // Letting go eases the stick home, so lifting a thumb is not itself a swing.
+  tick(dt) { if (!this.back) return; const k = Math.exp(-dt * 14); this.x *= k; this.y *= k; if (Math.hypot(this.x, this.y) < 0.01) { this.put(0, 0); this.back = false; } }
   relax(dt) { if (this.set.control === 'swipe' && this.id === null) { const k = Math.exp(-dt * 7); this.x *= k; this.y *= k; } }
-  reset() { this.id = null; this.base = this.home; this.put(0, 0); }
+  reset() { this.id = null; this.back = false; this.base = this.home; this.put(0, 0); }
   drawn() { return { ...this.base, r: this.r, kx: this.x, ky: this.y, active: this.id !== null, pad: this.set.control === 'swipe' }; }
 }

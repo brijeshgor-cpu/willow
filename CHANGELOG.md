@@ -2,6 +2,23 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.2.0 (2026-12-21): power from the thumb
+Playtest feedback: fours and sixes were too hard, with not enough momentum. Measured with a thumb-like swipe (0.24 s, three quarters of the stick, 45 ms timing error, each version at its own best timing, 45 innings):
+
+| | Boundaries per ball | Average innings |
+|---|---|---|
+| 0.1.1 | 3% | 9 |
+| 0.2.0 | 28% | 20 |
+
+- **Cause.** The bat only tracked the thumb, and its damping worked against its own movement, so a slower thumb always meant a slow bat. Raising the strength limits alone barely helped. The automated batters swiped in 0.1 s, which hid it.
+- **Fix.** Damping now works against the thumb's smoothed speed (`throwGain`, `throwTime`), so a flick throws the bat and it follows through. Force and torque are still capped and a still thumb still holds the bat still.
+- Hands: torque 95 to 150 Nm, speed limit 19 to 26 rad/s. Blade: peak restitution 0.56 to 0.60, sweet spot width 0.17 to 0.21 m.
+- Zones: right-hand 4 is now 0.35 to 2.5 m (was 0.5 to 2.3), and both the top and right-hand 6 zones are a little larger.
+- Letting go of the joystick eases the bat home instead of snapping it.
+- Tried and rejected: `throwGain` 1.6 with restitution 0.66. More sixes, but innings fell to about 8 balls.
+- New `thumb` automated batter, and a test that an ordinary swipe can reach the boundary.
+- The automated batter table under 0.1.0 is out of date. At 0.2.0 the averages are random 2, same swing 17, thumb 17, shot-picker 58, look-ahead 39 (16 innings).
+
 ## 0.1.1 (2026-12-21): landscape on phones
 - On a phone held upright the game is drawn a quarter turn clockwise, so it fills the screen even with rotation lock on. Touches are mapped back to match. Settings can turn it off.
 - The lab links to the game. A first-time player had landed there with no way through.

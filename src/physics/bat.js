@@ -13,6 +13,7 @@ export class Bat {
     this.vx = 0; this.vy = 0;
     this.torque = 0; this.fx = 0; this.fy = 0;
     this.target = { x: s.x, y: s.y, a: this.a };
+    this.turn = 0; this.spin = 0; // stick turn since the last tick, and its smoothed rate
     this.stickPos = { x: 0, y: -s.pivot };
   }
   // Point on the bat's axis, s metres from the grip, with the bat advanced by t seconds at its current velocity.
@@ -34,7 +35,8 @@ export class Bat {
     const px = sx * S.stickGain, py = sy - S.pivot, q = this.stickPos;
     if (px !== q.x || py !== q.y) {
       if (Math.hypot(px, py) > 0.05) { // directly on the pivot there is no direction: hold the last one
-        this.target.a += Math.atan2(q.x * py - q.y * px, q.x * px + q.y * py);
+        const turn = Math.atan2(q.x * py - q.y * px, q.x * px + q.y * py);
+        this.target.a += turn; this.turn += turn;
         q.x = px; q.y = py;
       }
       const T = 2 * Math.PI; // a full turn is the same pose: count from the nearer side
@@ -52,8 +54,11 @@ export class Bat {
     const floorY = Math.max(B.bladeEnd * Math.cos(this.a), 0) + B.bladeRadius + S.toeClearance;
     const ty = Math.max(this.target.y, floorY);
     const wa = H.angleFreq, wg = H.gripFreq;
+    // how fast the thumb is turning: a flick throws the bat, a still thumb holds it
+    this.spin += (this.turn / dt - this.spin) * (1 - Math.exp(-dt / H.throwTime)); this.turn = 0;
+    const swing = clamp(this.spin * H.throwGain, -H.maxAngSpeed, H.maxAngSpeed);
     // what the damped springs ask for...
-    let alpha = wa * wa * (this.target.a - this.a) - 2 * H.angleDamp * wa * this.w;
+    let alpha = wa * wa * (this.target.a - this.a) - 2 * H.angleDamp * wa * (this.w - swing);
     let ax = wg * wg * (this.target.x - gx) - 2 * H.gripDamp * wg * gv.x;
     let ay = wg * wg * (ty - gy) - 2 * H.gripDamp * wg * gv.y;
     // ...and what the hands can deliver: torque about the grip, force to carry the bat's mass. The caps act on the

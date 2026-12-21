@@ -1,6 +1,6 @@
 // Every physical and tuning constant lives here. Units are SI (m, kg, s, rad) unless the name says otherwise.
 // Change a value, bump VERSION, re-run `npm test` and `npm run balance`, and log it in CHANGELOG.md.
-export const VERSION = '0.1.1';
+export const VERSION = '0.2.0';
 
 export const PHYSICS = {
   hz: 240,               // fixed simulation rate; rendering interpolates between ticks
@@ -27,13 +27,14 @@ export const PHYSICS = {
     bladeStart: 0.29, bladeEnd: 0.81, bladeRadius: 0.05, // capsule: toe tip is bladeEnd + bladeRadius
     friction: 0.28,
     // restitution along the blade: a smooth bump centred on the sweet spot
-    sweetSpot: 0.58, sweetWidth: 0.17, restitutionPeak: 0.56, restitutionEdge: 0.2, handleRestitution: 0.16,
+    sweetSpot: 0.58, sweetWidth: 0.21, restitutionPeak: 0.6, restitutionEdge: 0.2, handleRestitution: 0.16,
     restitutionSpeedLoss: 0.004,
   },
   // The hands. A damped spring asks for an acceleration; the force and torque it takes are capped, so the bat lags
   // and carries momentum. Torque fades as the bat nears maxAngSpeed, as muscle power does.
   hands: {
-    angleFreq: 34, angleDamp: 1.0, maxTorque: 95, maxAngSpeed: 19,
+    angleFreq: 34, angleDamp: 1.0, maxTorque: 150, maxAngSpeed: 26,
+    throwGain: 1.3, throwTime: 0.025, // the thumb's speed (smoothed over throwTime) times this is the speed the hands swing at
     gripFreq: 30, gripDamp: 1.0, maxForce: 330,
   },
   stance: {
@@ -67,14 +68,14 @@ export const FIELD = { left: -1.7, right: 9.6, top: 4.35, strip: 0.24, releaseX:
 export const ZONES = [
   { edge: 'left', a: 0, b: 0.75, type: 'one' },
   { edge: 'left', a: 0.75, b: 4.35, type: 'out' },
-  { edge: 'top', a: -1.7, b: 4.6, type: 'out' },
-  { edge: 'top', a: 4.6, b: 6.3, type: 'six' },
-  { edge: 'top', a: 6.3, b: 8.1, type: 'out' },
-  { edge: 'top', a: 8.1, b: 9.6, type: 'six' },
-  { edge: 'right', a: 3.3, b: 4.35, type: 'six' },
-  { edge: 'right', a: 2.3, b: 3.3, type: 'out' },
-  { edge: 'right', a: 0.5, b: 2.3, type: 'four' },
-  { edge: 'right', a: 0, b: 0.5, type: 'one' },
+  { edge: 'top', a: -1.7, b: 4.3, type: 'out' },
+  { edge: 'top', a: 4.3, b: 6.3, type: 'six' },
+  { edge: 'top', a: 6.3, b: 7.9, type: 'out' },
+  { edge: 'top', a: 7.9, b: 9.6, type: 'six' },
+  { edge: 'right', a: 3.2, b: 4.35, type: 'six' },
+  { edge: 'right', a: 2.5, b: 3.2, type: 'out' },
+  { edge: 'right', a: 0.35, b: 2.5, type: 'four' },
+  { edge: 'right', a: 0, b: 0.35, type: 'one' },
 ];
 export const ZONE_TYPES = {
   out: { label: 'OUT', runs: 0, color: '#EAC741' },
