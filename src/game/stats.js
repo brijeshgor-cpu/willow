@@ -1,5 +1,6 @@
 // Career numbers, built only from recorded balls. Pure functions: storage lives in save.js.
 import { TYPES } from './difficulty.js';
+import { CHASES, MODES } from './modes.js';
 export const blank = () => ({ v: 1, innings: 0, outs: 0, runs: 0, balls: 0, fours: 0, sixes: 0, high: 0, longest: 0, fifties: 0, hundreds: 0, doubles: 0,
   streakBest: 0, dismissals: { bowled: 0, caught: 0 }, types: {}, best: {}, history: [], daily: { last: null, streak: 0, best: 0, results: {} }, awards: {}, hundred: { wins: 0, balls: null, time: null }, chases: {} });
 
@@ -49,4 +50,16 @@ export const strikeRate = (r, b) => b ? r / b * 100 : 0;
 // Your best and worst deliveries, from at least 8 balls of each: runs a ball, less a wicket's cost.
 export function strengths(S) {
   return Object.entries(S.types).filter(([, t]) => t.balls >= 8).map(([k, t]) => ({ k, name: TYPES[k].name, ...t, value: (t.runs - 20 * t.outs) / t.balls })).sort((a, b) => b.value - a.value);
+}
+// The best result in every scored mode, in menu order: { name, value (null if never played), note }.
+export function highScores(S, day) {
+  const runs = k => S.best[k] ?? (S.history.some(h => h.m === k) ? 0 : null), show = v => v === null ? null : `${v}`, today = S.daily.results[day], h = S.hundred;
+  return [
+    { name: 'Endless innings', value: show(runs('endless')) },
+    { name: 'Endless, adaptive bowler', value: show(runs('adaptive')) },
+    { name: MODES.six.name, value: show(runs('six')) },
+    { name: MODES.daily.name, value: show(runs('daily')), note: today ? `Today's score: ${today.runs}` : '' },
+    { name: MODES.hundred.name, value: h.wins ? `100 in ${h.balls} balls` : show(runs('hundred')), note: h.wins ? `Reached ${h.wins > 1 ? `${h.wins} times` : 'once'}, fastest ${Math.floor(Math.round(h.time) / 60)}m ${Math.round(h.time) % 60}s` : runs('hundred') === null ? '' : 'Not reached 100 yet' },
+    ...CHASES.map(c => { const s = S.chases[c.id]; return { name: c.name, value: !s ? null : c.survive ? (s.won ? 'Survived' : 'Not yet') : show(runs(c.id) ?? 0), note: s ? `Won ${s.won} of ${s.played}` : '' }; }),
+  ];
 }

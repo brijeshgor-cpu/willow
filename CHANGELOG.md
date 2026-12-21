@@ -2,6 +2,9 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.3.2 (2026-12-21): high scores
+The statistics page opens with the best result in every mode, including modes not played yet. Replaces the "Bests" table lower down. No gameplay changes.
+
 ## 0.3.1 (2026-12-21): new app icon
 One bat and one ball, drawn large enough to read on a Home Screen, with a smaller version for round Android icons. No gameplay changes.
 

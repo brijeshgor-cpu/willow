@@ -72,3 +72,5 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .turn { align-items: flex-start; } .turn svg { width: 76px; height: 76px; }
 a.go { text-decoration: none; }
 #panel.over .facts { grid-template-columns: repeat(4, auto); }
+
+.tops td:last-child { font-size: 20px; font-weight: 700; white-space: nowrap; padding-left: 14px; } .tops td.dim { font-size: 15px; font-weight: 500; color: var(--dim); } .tops small { display: block; color: var(--dim); font-size: 14px; }

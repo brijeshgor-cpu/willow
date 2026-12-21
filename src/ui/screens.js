@@ -1,7 +1,7 @@
 // Menus and results. Each screen fills the panel; text that comes from saved data is escaped.
 import { MODES, CHASES, dayKey } from '../game/modes.js';
 import { TYPES } from '../game/difficulty.js';
-import { AWARDS, average, strikeRate, strengths } from '../game/stats.js';
+import { AWARDS, average, strikeRate, strengths, highScores } from '../game/stats.js';
 import { PITCHES, ZONE_TYPES } from '../config.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), fact = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
 const click = (p, map) => { p.onclick = e => { const b = e.target.closest('[data-a]'); if (b) map[b.dataset.a]?.(b.dataset.v, b); }; };
@@ -67,11 +67,11 @@ export const screens = {
   },
   stats(p, app) {
     const S = app.stats, av = average(S), st = strengths(S), max = Math.max(1, ...Object.values(S.types).map(t => t.balls ? t.runs / t.balls : 0));
-    if (!S.innings) { p.innerHTML = head('Statistics') + '<p class="dim">Your numbers appear here after your first innings.</p><button class="go" data-a="play">Bat</button>'; return click(p, { back: app.menu, play: app.endless }); }
-    p.innerHTML = head('Statistics') + `<dl class="facts">${fact('Highest', S.high)}${fact('Average', av === null ? 'Not out' : av.toFixed(1))}${fact('Strike rate', Math.round(strikeRate(S.runs, S.balls)))}${fact('Runs', S.runs)}${fact('Innings', S.innings)}${fact('Balls', S.balls)}${fact('Longest', `${S.longest} balls`)}${fact('Fours', S.fours)}${fact('Sixes', S.sixes)}${fact('Fifties', S.fifties)}${fact('Hundreds', S.hundreds)}${fact('Doubles', S.doubles)}${fact('Boundaries in a row', S.streakBest)}${fact('Bowled', S.dismissals.bowled)}${fact('Hit out', S.dismissals.caught)}${fact('Best daily streak', S.daily.best)}</dl>
+    const top = `<h3>High scores</h3><table class="tops">${highScores(S, dayKey()).map(m => `<tr><td>${esc(m.name)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</td><td${m.value === null ? ' class="dim">Not played' : `>${esc(m.value)}`}</td></tr>`).join('')}</table>`;
+    if (!S.innings) { p.innerHTML = head('Statistics') + '<p class="dim">Your numbers appear here after your first innings.</p><button class="go" data-a="play">Bat</button>' + top; return click(p, { back: app.menu, play: app.endless }); }
+    p.innerHTML = head('Statistics') + top + `<h3>All innings</h3><dl class="facts">${fact('Highest', S.high)}${fact('Average', av === null ? 'Not out' : av.toFixed(1))}${fact('Strike rate', Math.round(strikeRate(S.runs, S.balls)))}${fact('Runs', S.runs)}${fact('Innings', S.innings)}${fact('Balls', S.balls)}${fact('Longest', `${S.longest} balls`)}${fact('Fours', S.fours)}${fact('Sixes', S.sixes)}${fact('Fifties', S.fifties)}${fact('Hundreds', S.hundreds)}${fact('Doubles', S.doubles)}${fact('Boundaries in a row', S.streakBest)}${fact('Bowled', S.dismissals.bowled)}${fact('Hit out', S.dismissals.caught)}${fact('Best daily streak', S.daily.best)}</dl>
       ${st.length > 1 ? `<p>You play <b>${st[0].name.toLowerCase()}</b> balls best. <b>${st.at(-1).name}</b> gives you the most trouble: out ${st.at(-1).outs} times in ${st.at(-1).balls} balls.</p>` : '<p class="dim">Face at least 8 balls of two types to see your strengths.</p>'}
       <h3>Runs a ball, by delivery</h3><div class="bars">${Object.entries(S.types).filter(([k]) => TYPES[k]).sort((a, b) => b[1].runs / b[1].balls - a[1].runs / a[1].balls).map(([k, t]) => `<span>${TYPES[k].name}</span><u><i style="width:${t.runs / t.balls / max * 100}%"></i></u><span>${(t.runs / t.balls).toFixed(1)}, out ${t.outs}/${t.balls}</span>`).join('')}</div>
-      <h3>Bests</h3><table>${Object.entries(S.best).map(([k, v]) => `<tr><td>${esc(names[k] || k)}</td><td>${esc(v)}</td></tr>`).join('')}${S.hundred.wins ? `<tr><td>Hundreds completed</td><td>${S.hundred.wins}, fastest ${Math.floor(S.hundred.time / 60)}m ${Math.round(S.hundred.time % 60)}s</td></tr>` : ''}</table>
       <h3>Achievements</h3><div class="awards">${Object.entries(AWARDS).map(([k, [n, d]]) => `<div class="${S.awards[k] ? '' : 'no'}"><b>${n}</b><small>${S.awards[k] ? esc(S.awards[k]) : d}</small></div>`).join('')}</div>
       <h3>Recent innings</h3><table><tr><th>Mode</th><th>Runs</th><th>Balls</th><th>Out</th></tr>${S.history.slice(0, 12).map(h => `<tr><td>${esc(names[h.m] || h.m)}</td><td>${esc(h.r)}</td><td>${esc(h.b)}</td><td>${h.o === 'caught' ? 'hit out' : esc(h.o || 'not out')}</td></tr>`).join('')}</table>
       <div class="row"><button class="chip" data-a="wipe">Reset statistics</button></div>`;

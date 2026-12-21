@@ -1,5 +1,5 @@
 // Offline play: everything is cached on install. Bump CACHE with each release.
-const CACHE = 'willow-0.3.1';
+const CACHE = 'willow-0.3.2';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-mask.png', 'fonts/barlow-semi-condensed-latin-500-normal.woff2', 'fonts/barlow-semi-condensed-latin-700-normal.woff2',
   ...['config', 'rng', 'loop', 'physics/bat', 'physics/collide', 'physics/wicket', 'physics/world', 'physics/zones', 'game/adaptive', 'game/bowling', 'game/difficulty', 'game/innings', 'game/modes', 'game/save', 'game/stats', 'ui/audio', 'ui/batter', 'ui/input', 'ui/main', 'ui/screens', 'ui/view'].map(f => `src/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
