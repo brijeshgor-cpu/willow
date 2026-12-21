@@ -85,3 +85,16 @@ a.go { text-decoration: none; }
 .short #panel.menu { padding-bottom: max(10px, var(--b)); padding-top: calc(10px + var(--t)); gap: 8px; } .short .tiles button { min-height: 52px; padding: 4px 12px; }
 .short .tiles { flex: 1 0 auto; max-height: 220px; grid-auto-rows: 1fr; }
 @media (max-height: 720px) { .tall #panel.menu { padding: 12px 18px max(10px, var(--b)); gap: 8px; } .tall .menu .go { min-height: 48px; } .tall .menu h1 { font-size: 36px; } .tall .start { gap: 6px; } .tall .tiles button { min-height: 50px; padding: 3px 12px; } }
+
+/* set up: pitch and bowler */
+#panel.setup { width: max(66%, min(440px, 100%)); max-width: 640px; } #panel.setup .head { gap: 8px; } #panel.setup h2 { flex: 1; } #panel.setup .chip { margin: 0; } .chip.hot { background: var(--accent); color: var(--on-accent); padding: 0 26px; }
+.short #panel.setup { padding-bottom: max(10px, var(--b)); padding-top: calc(10px + var(--t)); gap: 8px; } .tall #panel.setup { width: 100%; max-width: none; } .tiles [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+.start { grid-template-columns: 1fr 1fr; gap: 8px; } .cond { display: grid; align-content: center; text-align: left; min-height: 48px; height: 100%; padding: 4px 34px 4px 12px; border-radius: 10px; background: var(--raise); position: relative; line-height: 1.2; } .cond b { font-size: 18px; } .cond small { font-size: 14px; color: var(--dim); }
+.cond::after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+/* chasing something, and hitting it miles */
+.score .near { color: var(--accent); font-weight: 700; } [data-mode=light] .score .near { color: #7A5A12; }
+#call.big { font-size: clamp(54px, calc(var(--lh) * .2), 110px); color: var(--accent); text-shadow: 0 3px 0 rgba(16,27,32,.55); } #call.big.on { animation: pop .32s cubic-bezier(.2,1.6,.4,1); } #call.big small { color: #F4F5F6; }
+@keyframes pop { from { transform: translateX(-50%) scale(.5); } to { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { #call.big.on { animation: none; } }
+@media (max-height: 720px) { .tall #panel.setup { padding: 12px 18px max(10px, var(--b)); gap: 8px; } }
+.tall .start { grid-template-columns: 1fr 1fr; gap: 8px; } .tall .start .go { padding: 8px 14px; }

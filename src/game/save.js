@@ -4,4 +4,4 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 const merge = (d, s) => { for (const k in s) d[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && d[k] && typeof d[k] === 'object' ? merge(d[k], s[k]) : s[k]; return d; };
 export function load(key, defaults) { try { const s = JSON.parse(store.get('willow:' + key)); return s ? merge(defaults, s) : defaults; } catch { return defaults; } }
 export function save(key, value) { store.set('willow:' + key, JSON.stringify(value)); }
-export const DEFAULTS = { control: 'joystick', sensitivity: 1, deadzone: 0.06, stickSize: 1, lefty: false, sound: true, haptics: true, theme: 'auto', replay: 'ask', sideways: true, adaptive: false, learnt: false };
+export const DEFAULTS = { control: 'joystick', sensitivity: 1, deadzone: 0.06, stickSize: 1, lefty: false, sound: true, haptics: true, theme: 'auto', replay: 'ask', sideways: true, adaptive: false, pitch: 'standard', learnt: false };

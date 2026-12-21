@@ -6,10 +6,11 @@ import { wristDir } from '../physics/bat.js';
 
 const DARK = { app: '#101B20', sky0: '#152830', sky1: '#2C474C', far: '#22393D', mid: '#1B2F32', wall: '#30494D', roof: '#192A2E', screen: '#B9C2BE', lawnFar: '#37604A', lawn: '#416A50', lawnAlt: '#3C634A', lawnNear: '#345641', pitch: '#C2AD85', pitchEdge: '#A99570', crease: '#F4F5F6', ink: '#F4F5F6', dim: '#929FA5', black: '#14191B', shade: 'rgba(8,16,16,.34)', stick: 'rgba(244,245,246,.13)', stickLine: 'rgba(244,245,246,.5)', knob: '#EAC781',
   white: '#ECE8DC', white2: '#CFCDC2', white3: '#A3A8A2', line: '#8E948F', skin: '#A8744F', skin2: '#84583B', shoe: '#F1EFE8', shoe2: '#AEB2AD', helmet: '#23505A', helmet2: '#3D7480', grille: '#C9CFCF', glove: '#F2EFE6', glove2: '#C4C4BA', trim: '#EAC781' };
+const SOIL = { green: ['#93A56C', '#768A52'], hard: ['#D6C8A6', '#B5A682'], dry: ['#BF8E5B', '#99693D'], worn: ['#B6A283', '#8C795E'], damp: ['#8F7D5E', '#75654A'] };
 const LIGHT = { ...DARK, app: '#E4ECE8', sky0: '#B9D5DA', sky1: '#E6EFE6', far: '#A3BDB4', mid: '#86A698', wall: '#F2EFE4', roof: '#7D5647', screen: '#FFFFFF', lawnFar: '#5C8A69', lawn: '#528260', lawnAlt: '#4C7A59', lawnNear: '#416A50', ink: '#14252B', dim: '#4C5F66', shade: 'rgba(20,40,34,.3)', stick: 'rgba(16,27,32,.16)', stickLine: 'rgba(16,27,32,.55)', knob: '#F3D594', skin: '#B27C56', white3: '#B0B5AE', helmet: '#1D4752' };
 
 export class View {
-  constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.bg = document.createElement('canvas'); this.batter = new Batter(); this.trail = []; this.flash = null; this.mode = 'dark'; this.lefty = false; }
+  constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.bg = document.createElement('canvas'); this.batter = new Batter(); this.trail = []; this.flash = null; this.mode = 'dark'; this.pitch = 'standard'; this.lefty = false; }
   get L() { return this.mode === 'light' ? LIGHT : DARK; }
   layout(w, h, safe, reserve = 0) {
     this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -40,13 +41,21 @@ export class View {
     rect(L.lawnFar, xl, 0.3, xr - xl, hz - 0.3); rect(L.screen, xl, hz - 0.012, xr - xl, 0.016);
     let y = 0.4; for (let i = 0, h = 0.09; y > lo; i++, h *= 1.35) { rect(i % 2 ? L.lawn : L.lawnAlt, xl, y - h, xr - xl, h + 0.01); y -= h; }
     // pitch: a strip seen slightly from above, y = 0 is its centre line
-    c.fillStyle = L.pitch; c.beginPath(); c.moveTo(-1.35, 0.13); c.lineTo(xr, 0.13); c.lineTo(xr, -0.2); c.lineTo(-1.5, -0.2); c.fill(); rect(L.pitchEdge, -1.5, -0.225, xr, 0.03);
-    c.fillStyle = L.pitchEdge; c.globalAlpha = 0.45; for (const [px, w] of [[2.4, 0.5], [3.3, 0.8], [4.6, 0.45]]) { c.beginPath(); c.ellipse(px, -0.03, w, 0.05, 0, 0, 7); c.fill(); } c.globalAlpha = 1;
+    const [soil, edge] = SOIL[this.pitch] || [L.pitch, L.pitchEdge]; c.fillStyle = soil; c.beginPath(); c.moveTo(-1.35, 0.13); c.lineTo(xr, 0.13); c.lineTo(xr, -0.2); c.lineTo(-1.5, -0.2); c.fill(); rect(edge, -1.5, -0.225, xr, 0.03);
+    c.fillStyle = edge; c.globalAlpha = 0.45; for (const [px, w] of [[2.4, 0.5], [3.3, 0.8], [4.6, 0.45]]) { c.beginPath(); c.ellipse(px, -0.03, w, 0.05, 0, 0, 7); c.fill(); } c.globalAlpha = 1; this.surface(c, edge);
     c.strokeStyle = L.crease; c.lineWidth = 0.035; for (const cx of [0.02, F.creaseX]) { c.beginPath(); c.moveTo(cx + 0.03, 0.125); c.lineTo(cx - 0.045, -0.195); c.stroke(); }
     // outside the field of play
     c.globalAlpha = 0.45; rect(L.app, xl, F.top + F.strip, xr - xl, hi); c.globalAlpha = 0.5; rect(L.app, xl, lo, F.left - F.strip - xl, F.top + F.strip - lo); rect(L.app, F.right + F.strip, lo, xr, F.top + F.strip - lo); c.globalAlpha = 1;
     for (const z of ZONES) this.zone(c, z);
     this.screen(c);
+  }
+  // What the pitch looks like, so you can read it before the first ball.
+  surface(c, edge) {
+    const line = (w, col, pts) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, at = i => (i * 0.618) % 1;
+    if (this.pitch === 'worn') for (let i = 0; i < 15; i++) { const x = 1.5 + i * 0.52 + at(i) * 0.3, y = 0.1 - at(i * 3 + 1) * 0.24, d = i % 2 ? 1 : -1; line(0.017, '#5E4E3B', [[x, y], [x + 0.13, y - 0.035 * d], [x + 0.24, y + 0.02 * d], [x + 0.42, y - 0.03 * d]]); line(0.011, '#5E4E3B', [[x + 0.13, y - 0.035 * d], [x + 0.2, y - 0.085 * d]]); }
+    if (this.pitch === 'green') for (let i = 0; i < 110; i++) { const x = -1.2 + i * 0.1 + at(i) * 0.08, y = 0.1 - at(i * 5 + 2) * 0.27; line(0.012, i % 3 ? '#6C8A48' : '#AFC183', [[x, y], [x + 0.02, y + 0.045]]); }
+    if (this.pitch === 'dry') { c.fillStyle = '#D9AE78'; c.globalAlpha = 0.5; for (let i = 0; i < 70; i++) { c.beginPath(); c.ellipse(1.4 + at(i) * 7.8, 0.1 - at(i * 7 + 3) * 0.27, 0.02 + at(i * 3) * 0.09, 0.012, 0, 0, 7); c.fill(); } c.globalAlpha = 1; }
+    if (this.pitch === 'hard') { c.globalAlpha = 0.4; for (let i = 0; i < 4; i++) line(0.012, '#F3EBD6', [[-1.2, 0.06 - i * 0.07], [9.6, 0.06 - i * 0.07]]); c.globalAlpha = 1; }
   }
   zoneRect(z) { const t = F.strip; return z.edge === 'top' ? [z.a - (z.a === F.left ? t : 0), F.top, z.b - z.a + (z.a === F.left ? t : 0) + (z.b === F.right ? t : 0), t] : [z.edge === 'left' ? F.left - t : F.right, z.a, t, z.b - z.a]; }
   zone(c, z) {
@@ -66,6 +75,7 @@ export class View {
   // f: { bat: [x, y, a], ball: [x, y, a, live] | null, wicket, stick }
   draw(f, o = {}) {
     const c = this.c, L = this.L, B = PHYSICS.bat, P = o.physics || PHYSICS; this.screen(c); c.globalAlpha = 1; c.drawImage(this.bg, 0, 0, this.w, this.h); this.world(c);
+    this.fx?.crowd(c, o.dt || 0, o.now);
     if (this.flash) { const k = 1 - (o.now - this.flash.t) / 650; if (k > 0) { const [x, y, w, h] = this.zoneRect(this.flash.zone); c.globalAlpha = k * 0.8; c.fillStyle = '#fff'; c.fillRect(x, y, w, h); c.globalAlpha = 1; } else this.flash = null; }
     const [bx, by, ba] = f.bat, dir = wristDir(ba), grip = { x: bx - dir.x * P.bat.com, y: by - dir.y * P.bat.com }, pose = this.batter.pose(grip, dir, o.dt || 0);
     const shadow = (x, w, a = 1) => { c.globalAlpha = a; c.fillStyle = L.shade; c.beginPath(); c.ellipse(x, -0.015, w, w * 0.12, 0, 0, 7); c.fill(); c.globalAlpha = 1; };
@@ -89,6 +99,7 @@ export class View {
       c.save(); c.translate(ball[0], ball[1]); c.rotate(ball[2]); c.strokeStyle = '#F6DDD2'; c.lineWidth = r * 0.2; c.beginPath(); c.moveTo(-r * 0.92, 0); c.quadraticCurveTo(0, r * 0.35, r * 0.92, 0); c.stroke(); c.restore();
       c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(ball[0] + r * (this.lefty ? -0.3 : 0.3), ball[1] + r * 0.4, r * 0.24, 0, 7); c.fill();
     } else this.trail.length = 0;
+    this.fx?.sparks(c, o.dt || 0); this.fx?.camera(o.now);
     if (o.over) o.over(c, this);
     this.screen(c); if (o.stick) this.stick(c, o.stick);
   }

@@ -11,11 +11,22 @@ export class Sound {
     if (!this.on) return; const v = Math.min(1, c.jn / 3.6), m = c.middle, edge = 1 - m;
     this.tone(150 + 60 * m + 260 * edge, 0.75 * v * (0.35 + 0.65 * m), 0.07 + 0.09 * m, 0, 'sine', 0.72); // the body of the wood
     this.tone(560 + 900 * edge, 0.32 * v, 0.03 + 0.03 * m, 0, 'triangle', 0.85); this.hiss(1500 + 2600 * edge, 0.9, (0.55 + 0.35 * v) * v + 0.04, 0.018 + 0.02 * v); // the crack
+    if (m > 0.72 && v > 0.5) { const p = (v - 0.3) * (m - 0.3); this.tone(88, 0.9 * p, 0.16, 0, 'sine', 0.6); this.hiss(3400, 0.7, 0.75 * p, 0.03); [0.11, 0.2, 0.31].forEach((t, i) => this.hiss(1300 - i * 250, 0.8, 0.16 * p / (1 + i), 0.05, t)); } // out of the middle: weight, snap and an echo off the stands
   }
   bounce(s) { if (!this.on) return; const v = Math.min(1, s / 9); this.tone(105, 0.4 * v, 0.07, 0, 'sine', 0.6); this.hiss(420, 0.8, 0.22 * v, 0.04); }
   wicket(s) { if (!this.on) return; const v = Math.min(1, 0.4 + s / 14); [0, 0.018, 0.05, 0.11, 0.17].forEach((t, i) => { this.tone(780 + 310 * ((i * 7) % 4), 0.3 * v / (1 + i * 0.5), 0.09, t, 'triangle', 0.9); this.hiss(2400, 1.2, 0.35 * v / (1 + i), 0.025, t); }); this.tone(190, 0.5 * v, 0.12, 0, 'sine', 0.7); [0.42, 0.53, 0.6].forEach(t => this.tone(1500 + t * 700, 0.06, 0.04, t, 'triangle')); }
-  runs(n) { if (!this.on) return; const N = { 1: [523], 4: [523, 659], 6: [523, 659, 880] }[n] || []; N.forEach((f, i) => this.tone(f, 0.11, 0.28, i * 0.075, 'sine', 1, 0.008)); if (n >= 4) this.hiss(900, 0.5, n === 6 ? 0.13 : 0.08, 0.9, 0.05, 0.25); }
+  runs(n) { if (!this.on) return; const N = { 1: [523], 4: [523, 659], 6: [523, 659, 880] }[n] || []; N.forEach((f, i) => this.tone(f, 0.11, 0.28, i * 0.075, 'sine', 1, 0.008)); }
   milestone() { if (this.on) { [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.13, 0.5, i * 0.1, 'triangle', 1, 0.01)); this.hiss(1000, 0.4, 0.16, 1.8, 0.1, 0.5); } }
+  // The crowd: a murmur that grows with the ground, and a roar on top. full and lift run from 0 to 1.
+  murmur(full, lift = 0) {
+    if (!this.ac) return; if (!this.bed) { if (!full) return; const s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(), g = this.ac.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.7; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = 0.7; g.gain.value = 0; s.connect(f).connect(g).connect(this.bus); s.start(); this.bed = { f, g }; }
+    const t = this.ac.currentTime; this.bed.g.gain.setTargetAtTime(this.set.sound ? 0.05 * full * (1 + lift) : 0, t, 0.5); this.bed.f.frequency.setTargetAtTime(480 + 260 * lift, t, 0.6);
+  }
+  cheer(n, full) {
+    if (!this.on) return; const v = (n === 6 ? 0.3 : 0.17) * (0.35 + 0.65 * full), len = n === 6 ? 1.7 : 1; [[620, 0.8], [1050, 1], [1750, 0.5]].forEach(([f, k], i) => this.hiss(f, 1.1, v * k, len, 0.04 + i * 0.03, 0.18));
+    for (let i = 0; i < (n === 6 ? 34 : 16) * (0.4 + 0.6 * full); i++) this.hiss(1500 + Math.random() * 1400, 1.5, 0.05 + Math.random() * 0.05, 0.014, 0.25 + Math.random() * len);
+  }
+  groan(full) { if (this.on) { this.hiss(430, 1.6, 0.3 * full, 0.9, 0.12, 0.12); this.hiss(290, 2, 0.26 * full, 1.1, 0.3, 0.2); } }
   out() { if (this.on) [330, 262].forEach((f, i) => this.tone(f, 0.12, 0.45, 0.25 + i * 0.16, 'sine', 0.97, 0.01)); }
 }
 export function buzz(settings, p) { if (settings.haptics && navigator.vibrate) try { navigator.vibrate(p); } catch { /* unsupported */ } }

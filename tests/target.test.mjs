@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { target, shortfall } from '../src/game/target.js'; import { MODES, CHASES } from '../src/game/modes.js';
+const t = (rules, runs, balls, best) => target({ rules, runs, balls }, best);
+test('counts down to your best, then to the next landmark', () => { const E = MODES.endless; assert.deepEqual(t(E, 10, 5, 24), { text: '15 to beat your best', near: false }); assert.deepEqual(t(E, 24, 9, 24), { text: '1 to beat your best', near: true }); assert.equal(t(E, 25, 9, 24).text, 'New best. 25 to reach 50'); assert.equal(t(E, 0, 0, 0).text, 'Reach 10'); assert.equal(t(E, 600, 200, 30).text, 'New best'); });
+test('six balls: never asks for the impossible', () => { const S = MODES.six; assert.equal(t(S, 0, 0, 20).text, '21 to beat your best'); assert.equal(t(S, 4, 4, 20), null); assert.equal(t(S, 0, 0, 36), null); assert.equal(t(S, 21, 5, 20).text, 'New best'); });
+test('chases and nets', () => { assert.equal(t({ ...CHASES[0], id: 'chase' }, 12, 5).text, 'Need 6 from 1'); assert.equal(t({ ...CHASES[3], id: 'chase' }, 0, 4).text, 'Survive 6'); assert.equal(t(MODES.nets, 0, 0, 9), null); });
+test('near misses are named after the innings', () => { assert.equal(shortfall(22, 24), 'Just 2 short of your best of 24'); assert.equal(shortfall(24, 24), 'Level with your best of 24'); assert.equal(shortfall(3, 60), 'Best 60'); assert.equal(shortfall(30, 24), ''); });

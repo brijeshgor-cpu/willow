@@ -1,4 +1,6 @@
 // Game modes are data: how the bowling is seeded, when the innings ends and what counts as winning.
+import { hashSeed } from '../rng.js';
+import { PLAY_PITCHES } from '../config.js';
 export const CHASES = [
   { id: 'c18', name: '18 from 6', target: 18, balls: 6, level: 20 },
   { id: 'c42', name: '42 from 18', target: 42, balls: 18, level: 45 },
@@ -14,3 +16,5 @@ export const MODES = {
   nets: { id: 'nets', name: 'Training nets', short: 'Practise any delivery', blurb: 'Pick a delivery, slow it down, practise. Nothing is recorded.', nets: true },
 };
 export function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+// Everyone gets the same pitch on the same day.
+export const dayPitch = day => PLAY_PITCHES[hashSeed('willow-pitch-' + day) % PLAY_PITCHES.length];

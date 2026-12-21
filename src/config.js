@@ -1,6 +1,6 @@
 // Every physical and tuning constant lives here. Units are SI (m, kg, s, rad) unless the name says otherwise.
 // Change a value, bump VERSION, re-run `npm test` and `npm run balance`, and log it in CHANGELOG.md.
-export const VERSION = '0.3.3';
+export const VERSION = '0.4.0';
 
 export const PHYSICS = {
   hz: 240,               // fixed simulation rate; rendering interpolates between ticks
@@ -52,14 +52,16 @@ export const PHYSICS = {
 };
 
 // Pitch conditions only change the numbers above. Endless always uses "standard".
+// mix: extra chances of a delivery type, on top of the difficulty table (whose weights add up to about 100).
 export const PITCHES = {
   standard: { name: 'Standard', note: 'True and consistent' },
-  green: { name: 'Green', note: 'More seam movement', seam: 2.2 },
-  hard: { name: 'Hard', note: 'Faster, higher bounce', restitution: 0.82, friction: 0.17 },
-  dry: { name: 'Dry', note: 'Grips and turns', friction: 0.36, spin: 1.5 },
-  damp: { name: 'Damp', note: 'Slower off the surface', restitution: 0.64, friction: 0.4 },
-  worn: { name: 'Worn', note: 'Uneven bounce', bounceVar: 3 },
+  green: { name: 'Green', note: 'Seams and swings', seam: 2.2, mix: { cutter: 18, swing: 14 } },
+  hard: { name: 'Hard', note: 'Quick, bounces high', restitution: 0.785, friction: 0.18, mix: { short: 9, bouncer: 4, fast: 10 } },
+  dry: { name: 'Dusty', note: 'Slow, grips and turns', friction: 0.36, spin: 1.5, mix: { spin: 28, cutter: 8 } },
+  worn: { name: 'Cracked', note: 'Uneven bounce', bounceVar: 7, mix: { skid: 14, good: 14 } },
+  damp: { name: 'Damp', note: 'Slow and low', restitution: 0.64, friction: 0.4 }, // nets only
 };
+export const PLAY_PITCHES = ['standard', 'green', 'hard', 'dry', 'worn'];
 
 // The playing area. Zones line its left, top and right edges; the ground is y = 0.
 export const FIELD = { left: -1.7, right: 9.6, top: 4.35, strip: 0.24, releaseX: 9.1, creaseX: 1.22 };

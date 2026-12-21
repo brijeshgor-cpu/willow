@@ -1,18 +1,20 @@
 // Ties the pieces together: one fixed-step simulation, one render loop, one set of screens.
 import { FixedStep } from '../loop.js';
 import { Innings } from '../game/innings.js';
-import { MODES, CHASES, dayKey } from '../game/modes.js';
+import { MODES, CHASES, dayKey, dayPitch } from '../game/modes.js';
 import { TYPES } from '../game/difficulty.js';
-import { AWARDS, blank, record, strikeRate } from '../game/stats.js';
+import { target } from '../game/target.js';
+import { AWARDS, blank, record, strikeRate, endlessKey } from '../game/stats.js';
 import { DEFAULTS, load, save } from '../game/save.js';
 import { Scout, blankScout } from '../game/adaptive.js';
 import { hashSeed } from '../rng.js';
-import { PHYSICS, RULES, BOWLING, FIELD } from '../config.js';
+import { PHYSICS, RULES, BOWLING, FIELD, PITCHES, PLAY_PITCHES } from '../config.js';
 import { preview } from '../game/bowling.js';
 import { World } from '../physics/world.js';
 import { View, blend } from './view.js';
 import { Input } from './input.js';
 import { Sound, buzz } from './audio.js';
+import { Moments, gate } from './moments.js';
 import { screens } from './screens.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -23,11 +25,12 @@ const app = {
   scout: new Scout(load('scout', blankScout())), state: 'menu', inn: null, mode: MODES.endless,
 };
 const view = new View($('field')), input = new Input($('field'), view, app.set), sound = new Sound(app.set);
+const fx = view.fx = new Moments(view);
 const idle = new World(PHYSICS, { field: FIELD }); // the batter behind the menus
 let prev = null, cur = idle.frame(), rec = [], replay = null, shotFrames = null, bestShot = null, path = null, callTimer = 0, animT = 0;
 app.save = () => { save('settings', app.set); save('nets', app.nets); };
 app.saveStats = () => { save('stats', app.stats); save('scout', app.scout.mem); };
-app.endless = () => app.start(MODES.endless, app.set.adaptive ? { adaptive: true, key: 'adaptive' } : {});
+app.endless = () => app.start(MODES.endless, { pitch: app.set.pitch, adaptive: app.set.adaptive });
 app.forget = () => { app.stats = blank(); app.scout.mem = blankScout(); app.saveStats(); };
 
 // ---- simulation
@@ -45,8 +48,8 @@ function events(e) {
   const inn = app.inn;
   if (e.type === 'release') { rec = []; call(''); $('hint').hidden = true; }
   if (e.type === 'ready') cue();
-  if (e.type === 'bounce') sound.bounce(e.speed);
-  if (e.type === 'bat') { sound.bat(e.contact); if (e.contact.jn > 0.4) buzz(app.set, Math.round(6 + Math.min(14, e.contact.jn * 5))); }
+  if (e.type === 'bounce') { sound.bounce(e.speed); fx.dust(e.x, e.speed, view.pitch); }
+  if (e.type === 'bat') { sound.bat(e.contact); fx.hit(e.contact, performance.now()); if (e.contact.jn > 0.4) buzz(app.set, Math.round(6 + Math.min(14, e.contact.jn * 5))); }
   if (e.type === 'wicketHit' && e.speed > 0.6) sound.wicket(e.speed);
   if (e.type === 'milestone') app.pendingMilestone = e.value;
   if (e.type === 'ball') ballDone(e);
@@ -56,9 +59,11 @@ function ballDone({ ball, done, innings }) {
   const T = ball.runs === 6 ? 'SIX' : ball.runs === 4 ? 'FOUR' : ball.runs === 1 ? '1 RUN' : ball.how === 'bowled' ? 'BOWLED' : ball.out ? 'OUT' : 'DOT BALL';
   let sub = ball.how === 'caught' ? 'Hit into an out zone' : '';
   const m = app.pendingMilestone; app.pendingMilestone = 0;
-  if (m) { sub = m === 50 ? 'HALF-CENTURY' : m === 100 ? 'CENTURY' : `${m} UP`; sound.milestone(); }
+  if (m) { sub = m === 50 ? 'HALF-CENTURY' : m === 100 ? 'CENTURY' : `${m} UP`; sound.milestone(); fx.milestone(); }
   const old = app.bestAtStart; if (!innings.rules.nets && old && !app.beaten && innings.runs > old) { app.beaten = true; sub = sub || 'NEW PERSONAL BEST'; }
-  call(T, sub, ball.out);
+  call(T, sub, ball.out, ball.runs);
+  if (!innings.rules.nets) { if (ball.runs >= 4) sound.cheer(ball.runs, gate(innings.runs)); else if (ball.out) sound.groan(gate(innings.runs)); }
+  if (ball.runs) fx.score(ball.runs, done.zone, innings.world.frame().ball, performance.now());
   if (done.struck && done.zone) view.flash = { zone: done.zone, t: performance.now() };
   if (ball.out) { sound.out(); buzz(app.set, [18, 50, 30]); shotFrames = rec.slice(); shotFrames.live = 1; } else sound.runs(ball.runs);
   if (ball.runs >= 4 && done.contact && (!bestShot || ball.runs * 100 + done.contact.jn > bestShot.v)) bestShot = { v: ball.runs * 100 + done.contact.jn, frames: rec.slice() };
@@ -73,10 +78,11 @@ function describe(c) {
 function hud(done) {
   const inn = app.inn, R = inn.rules, b = inn.log.at(-1); $('runs').textContent = inn.runs; $('balls').textContent = R.balls ? `${inn.balls}/${R.balls}` : inn.balls;
   $('best').textContent = R.nets ? 'Nets' : Math.max(app.bestAtStart || 0, inn.runs);
-  $('goal').textContent = R.survive ? `Survive ${R.survive - inn.balls}` : R.target ? `Need ${Math.max(0, R.target - inn.runs)}${R.balls ? ` from ${R.balls - inn.balls}` : ''}` : '';
+  const g = inn.result ? null : target(inn, app.bestAtStart), full = R.nets ? 0 : gate(inn.runs); $('goal').textContent = g?.text || ''; $('goal').classList.toggle('near', !!g?.near);
+  fx.want = full; sound.murmur(full, g?.near ? 1 : 0);
   $('lastball').textContent = b ? `${b.mph} mph, ${TYPES[b.type].name.toLowerCase()}` : ''; $('lasthit').textContent = b ? (done ? describe(done.contact) + '. ' : '') + `Strike rate ${Math.round(strikeRate(inn.runs, inn.balls))}` : '';
 }
-function call(t, sub = '', bad) { const el = $('call'); clearTimeout(callTimer); if (!t) return el.classList.remove('on'); el.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.append(s); } el.classList.add('on'); callTimer = setTimeout(() => el.classList.remove('on'), bad ? 1300 : 700); }
+function call(t, sub = '', bad, runs) { const el = $('call'); clearTimeout(callTimer); if (!t) return el.classList.remove('on'); el.classList.toggle('big', runs === 6); el.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; el.append(s); } el.classList.add('on'); callTimer = setTimeout(() => el.classList.remove('on'), bad ? 1300 : 700); }
 function cue() { const inn = app.inn; path = inn.rules.nets && app.nets.path ? preview(inn.P, inn.delivery, true).path : null; }
 function hint() {
   if (app.set.learnt || app.inn.rules.nets) return; const h = $('hint'), j = app.set.control === 'joystick';
@@ -88,23 +94,27 @@ function hint() {
 const upright = () => app.set.sideways && innerHeight > innerWidth && innerWidth < 600 && matchMedia('(pointer: coarse)').matches;
 app.start = (mode, extra = {}) => {
   sound.wake(); if (upright() && !app.side) { app.side = true; resize(); app.state = 'menu'; return app.show('turn', () => app.start(mode, extra)); } app.mode = mode; app.extra = extra; const day = dayKey(), R = { ...mode, ...extra };
+  if (R.id === 'endless') { if (R.pitch === 'random' || !PITCHES[R.pitch]) R.pitch = R.pitch === 'random' ? PLAY_PITCHES[Math.floor(Math.random() * PLAY_PITCHES.length)] : 'standard'; R.key = endlessKey(R.adaptive, R.pitch); }
+  if (R.daily) R.pitch = dayPitch(day);
   const seed = R.daily ? hashSeed('willow-daily-' + day) : (Math.random() * 2 ** 32) >>> 0;
   if (R.nets) { const n = app.nets; Object.assign(R, { types: n.type === 'any' ? null : [n.type], mph: n.type === 'any' ? undefined : n.speed, repeat: n.repeat, pitch: n.pitch, level: 60 }); }
   app.inn = new Innings(R, seed, { onEvent: events, scout: app.scout }); app.day = day; app.key = R.key || R.chase || R.id; app.bestAtStart = app.stats.best[app.key] || 0; app.beaten = false; app.pendingMilestone = 0;
-  bestShot = null; shotFrames = null; replay = null; rec = []; prev = null; cur = app.inn.world.frame(); input.reset(); hide(); app.state = 'play'; $('hud').hidden = false; call(''); hud(); cue(); hint(); resize();
+  bestShot = null; shotFrames = null; replay = null; rec = []; prev = null; cur = app.inn.world.frame(); input.reset(); hide(); app.state = 'play'; $('hud').hidden = false; call(''); fx.reset(); view.pitch = R.pitch || 'standard'; hud(); cue(); hint(); resize();
+  if (view.pitch !== 'standard' && !R.nets && $('hint').hidden) call(`${PITCHES[view.pitch].name} pitch`, PITCHES[view.pitch].note);
 };
 app.again = () => app.start(app.mode, app.extra);
 function finish(inn) {
   app.result = record(app.stats, inn, app.day); app.saveStats(); if (inn.balls >= 6) { app.set.learnt = true; app.save(); }
-  input.reset(); app.hasShot = !!bestShot; app.hasOut = !!shotFrames; app.state = 'over'; if (app.set.replay === 'auto' && shotFrames) app.replay('out'); else app.show('over');
+  sound.murmur(0); input.reset(); app.hasShot = !!bestShot; app.hasOut = !!shotFrames; app.state = 'over'; if (app.set.replay === 'auto' && shotFrames) app.replay('out'); else app.show('over');
 }
-app.pause = () => { if (app.state !== 'play') return; app.state = 'paused'; input.reset(); app.show('pause'); };
-app.resume = () => { hide(); app.state = 'play'; $('hud').hidden = false; last = 0; };
-app.menu = () => { app.inn = null; replay = null; path = null; app.state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; app.show('menu'); resize(); };
+app.pause = () => { if (app.state !== 'play') return; sound.murmur(0); app.state = 'paused'; input.reset(); app.show('pause'); };
+app.resume = () => { hide(); app.state = 'play'; hud(app.inn.world.done); $('hud').hidden = false; last = 0; };
+app.look = () => { view.pitch = PITCHES[app.set.pitch] ? app.set.pitch : 'standard'; resize(); };
+app.menu = () => { app.inn = null; sound.murmur(0); fx.reset(); replay = null; path = null; app.state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; app.show('menu'); app.look(); };
 app.replay = which => { const f = which === 'out' ? shotFrames : bestShot?.frames; if (!f?.length) return; replay = { f, t: 0 }; hide(); $('skip').hidden = false; view.trail.length = 0; };
 const endReplay = () => { replay = null; $('skip').hidden = true; app.show('over'); };
 $('skip').onclick = endReplay; $('pause').onclick = () => app.pause();
-app.show = (name, arg) => { const p = $('panel'); app.screen = name; p.className = name === 'over' || name === 'menu' ? name : ''; p.hidden = false; $('hud').hidden = true; screens[name](p, app, arg); p.scrollTop = 0; };
+app.show = (name, arg) => { const p = $('panel'); app.screen = name; p.className = ['over', 'menu', 'setup'].includes(name) ? name : ''; p.hidden = false; $('hud').hidden = true; screens[name](p, app, arg); p.scrollTop = 0; };
 const hide = () => { $('panel').hidden = true; if (app.inn) $('hud').hidden = false; };
 app.applySettings = () => { const s = app.set, m = s.theme !== 'auto' ? s.theme : root.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); root.dataset.mode = m; document.querySelector('meta[name=theme-color]').content = m === 'light' ? '#E4ECE8' : '#101B20'; view.mode = m; view.lefty = s.lefty; document.body.classList.toggle('flipped', s.lefty); app.save(); resize(); };
 app.netsChanged = () => { app.save(); if (app.inn?.rules.nets) app.netsDirty = true; };
@@ -122,7 +132,7 @@ function frame(now) {
     replay.t += dt * 0.3 * PHYSICS.hz; const i = Math.floor(replay.t); if (i >= replay.f.length - 1) return endReplay();
     return view.draw(blend(replay.f[i], replay.f[i + 1], replay.t - i), { dt: dt * 0.3, now });
   }
-  if (app.state !== 'paused') loop.advance(dt, app.state === 'play' && app.inn.rules.nets && app.nets.slow ? 0.35 : 1);
+  if (app.state !== 'paused') loop.advance(dt, app.state === 'play' && app.inn.rules.nets && app.nets.slow ? 0.35 : app.state === 'play' ? fx.rate(app.inn, now) : 1);
   const play = app.state === 'play', inn = app.inn, ready = play && inn.phase === 'ready', q = ready ? Math.max(0, Math.min(1, inn.timer / 0.6)) : 0;
   view.draw(blend(prev, cur, app.state === 'paused' ? 1 : loop.alpha()), { dt, now, stick: play ? input.drawn() : null, keepBall: play && inn.phase === 'after' && inn.world.done?.result === 'dot', cue: q, cueY: inn?.delivery.y, path: ready ? path : null, over: overlay });
 }

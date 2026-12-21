@@ -1,6 +1,10 @@
 // Career numbers, built only from recorded balls. Pure functions: storage lives in save.js.
 import { TYPES } from './difficulty.js';
 import { CHASES, MODES } from './modes.js';
+import { PITCHES, PLAY_PITCHES } from '../config.js';
+// Endless bests are kept apart by bowler and pitch. The standard pitch keeps the original keys, so old scores carry over.
+export const endlessKey = (adaptive, pitch = 'standard') => (adaptive ? 'adaptive' : 'endless') + (pitch === 'standard' ? '' : ':' + pitch);
+export const endlessName = key => { const [k, p] = key.split(':'); return `Endless${p ? `, ${PITCHES[p]?.name.toLowerCase()} pitch` : k === 'endless' ? ' innings' : ''}${k === 'adaptive' ? ', adaptive bowler' : ''}`; };
 export const blank = () => ({ v: 1, innings: 0, outs: 0, runs: 0, balls: 0, fours: 0, sixes: 0, high: 0, longest: 0, fifties: 0, hundreds: 0, doubles: 0,
   streakBest: 0, dismissals: { bowled: 0, caught: 0 }, types: {}, best: {}, history: [], daily: { last: null, streak: 0, best: 0, results: {} }, awards: {}, hundred: { wins: 0, balls: null, time: null }, chases: {} });
 
@@ -33,7 +37,7 @@ export function record(S, inn, day) {
   if (inn.runs >= 50) give('fifty'); if (inn.runs >= 100) give('century'); if (inn.runs >= 200) give('double');
   if (inn.balls >= 60) give('wall'); if ((S.types.yorker?.scored || 0) >= 25) give('yorker');
   const old = S.best[key], best = inn.runs > (old ?? 0);
-  if (best) S.best[key] = inn.runs; if (best && old && key === 'endless') give('best');
+  if (best) S.best[key] = inn.runs; if (best && old && /^(endless|adaptive)/.test(key)) give('best');
   if (R.id === 'hundred' && inn.result === 'won') { const h = S.hundred; h.wins++; h.balls = Math.min(h.balls ?? 1e9, inn.balls); h.time = Math.min(h.time ?? 1e9, inn.playTime); }
   if (R.chase) { const c = (S.chases[R.chase] ||= { played: 0, won: 0 }); c.played++; if (inn.result === 'won') c.won++; if (['c18', 'c42', 'last', 'york'].every(k => S.chases[k]?.won)) give('odds'); }
   if (R.daily) {
@@ -55,8 +59,8 @@ export function strengths(S) {
 export function highScores(S, day) {
   const runs = k => S.best[k] ?? (S.history.some(h => h.m === k) ? 0 : null), show = v => v === null ? null : `${v}`, today = S.daily.results[day], h = S.hundred;
   return [
-    { name: 'Endless innings', value: show(runs('endless')) },
-    { name: 'Endless, adaptive bowler', value: show(runs('adaptive')) },
+    ...['endless', 'adaptive'].map(k => ({ name: endlessName(k), value: show(runs(k)) })),
+    ...PLAY_PITCHES.slice(1).flatMap(p => { const a = endlessKey(false, p), b = endlessKey(true, p); return [a, ...(runs(b) === null ? [] : [b])].map(k => ({ name: endlessName(k), value: show(runs(k)) })); }),
     { name: MODES.six.name, value: show(runs('six')) },
     { name: MODES.daily.name, value: show(runs('daily')), note: today ? `Today's score: ${today.runs}` : '' },
     { name: MODES.hundred.name, value: h.wins ? `100 in ${h.balls} balls` : show(runs('hundred')), note: h.wins ? `Reached ${h.wins > 1 ? `${h.wins} times` : 'once'}, fastest ${Math.floor(Math.round(h.time) / 60)}m ${Math.round(h.time) % 60}s` : runs('hundred') === null ? '' : 'Not reached 100 yet' },

@@ -52,7 +52,7 @@ export class Bowler {
     const L = levelFor(this.opts.level ?? score), r = this.rng, pitch = this.opts.pitch || {}, scout = this.opts.scout;
     const w = { ...(scout && r.next() >= ADAPT.surprise ? scout.adjust(L.w) : L.w) };
     if (this.opts.types) for (const t in w) w[t] = this.opts.types.includes(t) ? 1 : 0;
-    else for (const t of this.recent) w[t] *= 0.55;
+    else { for (const t in pitch.mix) w[t] += pitch.mix[t]; for (const t of this.recent) w[t] *= 0.55; }
     wantThreat ??= r.next() < L.threat; // decided first, so the mix follows the difficulty table
     const type = r.weighted(w); let fallback = null, match = false;
     for (let i = 0; i < C.attempts; i++) {

@@ -2,6 +2,25 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.4.0 (2026-12-21): pitches, a target and bigger moments
+No changes to the bat, collisions, zones or run values. On the standard pitch the bowling is unchanged too.
+
+- **Pitches in play.** Endless innings can be played on standard, green, hard, dusty or cracked, or a surprise each innings. Each has its own surface settings, its own extra deliveries from the first ball, its own look and its own best score. Existing bests stay with the standard pitch. The daily over has a pitch of the day, the same for everyone.
+- Pitch and adaptive bowler are now chosen on one **Set up** screen, next to Bat.
+- **Target.** The score shows what to chase: your best, then the next landmark. It stays quiet when the target can no longer be reached. The results panel says how close you came.
+- **Moments.** A heavier crack and an echo off the middle, a crowd that fills with the score and cheers or groans, dust off the pitch, sparks and a small camera kick. A six slows down for its last fifth of a second.
+- Slow motion only starts once a six is certain and the ball is clear of the bat. It runs the struck ball on with the same physics: 572 of 572 sixes foreseen, no false alarms, under 2 ms. Sixty scripted innings were identical ball for ball with effects on and off. The reduced motion setting turns off the movement.
+
+| Pitch | Thumb batter, 300 innings | Shot-picker, 70 to 90 innings |
+|---|---|---|
+| Standard | 15.7 | 51.8 |
+| Cracked | 15.5 | 38.3 |
+| Dusty | 12.4 | 47.7 |
+| Hard | 12.0 | 41.5 |
+| Green | 10.9 | 46.8 |
+
+- Tried and rejected: hard at restitution 0.82 halved scores (7.7).
+
 ## 0.3.3 (2026-12-21): menu fits one screen
 Playtest feedback: the menu had to be scrolled on a phone held sideways. The modes are now two columns of tiles, the adaptive switch sits beside Bat, and How to play and Settings are in the header. The browser checks fail if the menu ever scrolls, down to 568 by 320. No gameplay changes.
 

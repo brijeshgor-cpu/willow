@@ -1,22 +1,31 @@
 // Menus and results. Each screen fills the panel; text that comes from saved data is escaped.
-import { MODES, CHASES, dayKey } from '../game/modes.js';
+import { MODES, CHASES, dayKey, dayPitch } from '../game/modes.js';
 import { TYPES } from '../game/difficulty.js';
-import { AWARDS, average, strikeRate, strengths, highScores } from '../game/stats.js';
-import { PITCHES, ZONE_TYPES } from '../config.js';
+import { AWARDS, average, strikeRate, strengths, highScores, endlessKey, endlessName } from '../game/stats.js';
+import { shortfall } from '../game/target.js';
+import { PITCHES, PLAY_PITCHES, ZONE_TYPES } from '../config.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), fact = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
 const click = (p, map) => { p.onclick = e => { const b = e.target.closest('[data-a]'); if (b) map[b.dataset.a]?.(b.dataset.v, b); }; };
 const head = (t, a = 'back', l = 'Back') => `<div class="head"><h2>${t}</h2><button class="chip" data-a="${a}">${l}</button></div>`;
-const names = { adaptive: 'Endless, adaptive', ...Object.fromEntries(Object.values(MODES).map(m => [m.id, m.name])), ...Object.fromEntries(CHASES.map(c => [c.id, c.name])) };
+const names = { ...Object.fromEntries(Object.values(MODES).map(m => [m.id, m.name])), ...Object.fromEntries(CHASES.map(c => [c.id, c.name])) };
+const nameOf = k => names[k] || (/^(endless|adaptive)/.test(k) ? endlessName(k) : k), pitchName = k => (k === 'random' ? 'Surprise' : (PITCHES[k] || PITCHES.standard).name) + ' pitch';
 
 export const screens = {
   menu(p, app) {
-    const S = app.stats, bk = app.set.adaptive ? 'adaptive' : 'endless', D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
+    const S = app.stats, bk = endlessKey(app.set.adaptive, app.set.pitch), D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
     const tile = (a, v, name, blurb, em) => `<button data-a="${a}" data-v="${v}"><b>${name}</b><em>${esc(em ?? '')}</em><small>${blurb}</small></button>`;
     p.innerHTML = `<div class="head"><h1>Willow</h1><button class="chip" data-a="go" data-v="how">How to play</button><button class="chip" data-a="go" data-v="settings">Settings</button></div>
       <div class="start"><button class="go" data-a="play" data-v="endless">Bat<span>${S.best[bk] ? `Best ${S.best[bk]}` : 'Endless'}</span></button>
-      <div class="adapt"><span>Adaptive bowler<small class="dim">Learns your weaknesses</small></span><button class="switch" role="switch" aria-label="Adaptive bowler, learns your weaknesses" aria-checked="${app.set.adaptive}" data-a="adapt"></button></div></div>
-      <div class="tiles">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => tile('play', k, MODES[k].name, MODES[k].short, best[k])).join('')}${tile('go', 'stats', 'Statistics', 'High scores and form')}</div>`;
-    click(p, { adapt: () => { app.set.adaptive = !app.set.adaptive; app.save(); const y = p.scrollTop; app.show('menu'); p.scrollTop = y; }, play: k => k === 'endless' ? app.endless() : (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
+      <button class="cond" data-a="go" data-v="setup"><b>${pitchName(app.set.pitch)}</b><small>Adaptive bowler ${app.set.adaptive ? 'on' : 'off'}</small></button></div>
+      <div class="tiles">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => tile('play', k, MODES[k].name, k === 'daily' ? pitchName(dayPitch(dayKey())) + ' today' : MODES[k].short, best[k])).join('')}${tile('go', 'stats', 'Statistics', 'High scores and form')}</div>`;
+    click(p, { play: k => k === 'endless' ? app.endless() : (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
+  },
+  setup(p, app) {
+    const s = app.set, tile = (k, name, note, v) => `<button data-a="pitch" data-v="${k}" aria-pressed="${s.pitch === k}"><b>${name}</b><em>${esc(v ?? '')}</em><small>${note}</small></button>`;
+    p.innerHTML = `<div class="head"><h2>Set up</h2><button class="chip" data-a="back">Back</button><button class="chip hot" data-a="play">Bat</button></div>
+      <div class="adapt"><span>Adaptive bowler<small class="dim">Learns your weaknesses</small></span><button class="switch" role="switch" aria-label="Adaptive bowler, learns your weaknesses" aria-checked="${s.adaptive}" data-a="adapt"></button></div>
+      <div class="tiles" role="group" aria-label="Pitch">${PLAY_PITCHES.map(k => tile(k, PITCHES[k].name, PITCHES[k].note, app.stats.best[endlessKey(s.adaptive, k)])).join('')}${tile('random', 'Surprise me', 'A new pitch each innings')}</div>`;
+    const redo = () => { app.save(); app.look(); app.show('setup'); }; click(p, { back: app.menu, play: app.endless, adapt: () => { s.adaptive = !s.adaptive; redo(); }, pitch: k => { s.pitch = k; redo(); } });
   },
   turn(p, app, go) {
     p.innerHTML = `<div class="head turn"><svg viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="24" width="60" height="32" rx="6"/><path d="M60 36v8" stroke-width="3"/></svg><div><h2>Turn your phone</h2><p class="dim">Hold it sideways, so this text is the right way up.</p></div></div><button class="go" data-a="go">Ready</button>`;
@@ -40,13 +49,13 @@ export const screens = {
   },
   pause(p, app) {
     const nets = app.inn.rules.nets;
-    p.innerHTML = `<h2>Paused</h2><p class="dim">${esc(names[app.key] || app.mode.name)}. ${app.inn.runs} from ${app.inn.balls}.</p><button class="go" data-a="resume">Resume</button><div class="row">${nets ? '<button class="chip" data-a="nets">Change the delivery</button>' : ''}<button class="chip" data-a="again">Restart</button><button class="chip" data-a="settings">Settings</button><button class="chip" data-a="menu">Quit to menu</button></div>`;
+    p.innerHTML = `<h2>Paused</h2><p class="dim">${esc(nameOf(app.key))}. ${app.inn.runs} from ${app.inn.balls}.</p><button class="go" data-a="resume">Resume</button><div class="row">${nets ? '<button class="chip" data-a="nets">Change the delivery</button>' : ''}<button class="chip" data-a="again">Restart</button><button class="chip" data-a="settings">Settings</button><button class="chip" data-a="menu">Quit to menu</button></div>`;
     click(p, { resume: app.resume, again: app.again, menu: app.menu, settings: () => app.show('settings', 'pause'), nets: () => app.show('nets') });
   },
   over(p, app) {
     const i = app.inn, R = i.rules, r = app.result, won = i.result === 'won', L = i.log, plan = app.scout.notes(), n = v => L.filter(b => b.runs === v).length;
     const title = won ? (R.survive ? 'Survived' : R.id === 'hundred' ? 'A hundred!' : 'Target reached') : R.target || R.survive ? (i.out ? (i.out === 'bowled' ? 'Bowled' : 'Out') + (R.survive ? '' : `, ${R.target - i.runs} short`) : `${R.target - i.runs} short`) : i.out === 'bowled' ? 'Bowled' : i.out ? 'Hit into an out zone' : 'Over complete';
-    p.innerHTML = `<div><p class="${won ? 'best' : 'dim'}">${title}</p><div class="big">${i.runs}</div>${r.best ? `<p class="best">New personal best${r.old ? `, up from ${r.old}` : ''}</p>` : app.bestAtStart ? `<p class="dim">Best ${app.bestAtStart}</p>` : ''}</div>
+    p.innerHTML = `<div><p class="${won ? 'best' : 'dim'}">${title}</p><div class="big">${i.runs}</div>${r.best ? `<p class="best">New personal best${r.old ? `, up from ${r.old}` : ''}</p>` : app.bestAtStart ? `<p class="dim">${shortfall(i.runs, app.bestAtStart)}</p>` : ''}</div>
       ${R.balls === 6 ? `<div class="over6">${L.map(b => `<b class="n${b.out ? 'W' : b.runs}">${b.out ? 'W' : b.runs || '•'}</b>`).join('')}</div>` : ''}
       <dl class="facts">${fact('Balls', i.balls)}${fact('Strike rate', Math.round(strikeRate(i.runs, i.balls)))}${fact('Fours', n(4))}${fact('Sixes', n(6))}</dl>
       ${r.awards.length ? `<p class="best">${r.awards.map(k => AWARDS[k][0]).join(', ')} unlocked</p>` : ''}${R.daily ? `<p class="dim">${app.stats.daily.streak} day streak. Your first try of the day is the one that counts: ${app.stats.daily.results[app.day]?.runs ?? i.runs}.</p>` : ''}
@@ -73,7 +82,7 @@ export const screens = {
       ${st.length > 1 ? `<p>You play <b>${st[0].name.toLowerCase()}</b> balls best. <b>${st.at(-1).name}</b> gives you the most trouble: out ${st.at(-1).outs} times in ${st.at(-1).balls} balls.</p>` : '<p class="dim">Face at least 8 balls of two types to see your strengths.</p>'}
       <h3>Runs a ball, by delivery</h3><div class="bars">${Object.entries(S.types).filter(([k]) => TYPES[k]).sort((a, b) => b[1].runs / b[1].balls - a[1].runs / a[1].balls).map(([k, t]) => `<span>${TYPES[k].name}</span><u><i style="width:${t.runs / t.balls / max * 100}%"></i></u><span>${(t.runs / t.balls).toFixed(1)}, out ${t.outs}/${t.balls}</span>`).join('')}</div>
       <h3>Achievements</h3><div class="awards">${Object.entries(AWARDS).map(([k, [n, d]]) => `<div class="${S.awards[k] ? '' : 'no'}"><b>${n}</b><small>${S.awards[k] ? esc(S.awards[k]) : d}</small></div>`).join('')}</div>
-      <h3>Recent innings</h3><table><tr><th>Mode</th><th>Runs</th><th>Balls</th><th>Out</th></tr>${S.history.slice(0, 12).map(h => `<tr><td>${esc(names[h.m] || h.m)}</td><td>${esc(h.r)}</td><td>${esc(h.b)}</td><td>${h.o === 'caught' ? 'hit out' : esc(h.o || 'not out')}</td></tr>`).join('')}</table>
+      <h3>Recent innings</h3><table><tr><th>Mode</th><th>Runs</th><th>Balls</th><th>Out</th></tr>${S.history.slice(0, 12).map(h => `<tr><td>${esc(nameOf(h.m))}</td><td>${esc(h.r)}</td><td>${esc(h.b)}</td><td>${h.o === 'caught' ? 'hit out' : esc(h.o || 'not out')}</td></tr>`).join('')}</table>
       <div class="row"><button class="chip" data-a="wipe">Reset statistics</button></div>`;
     let sure = false; click(p, { back: app.menu, wipe: (_, b) => { if (!sure) { sure = true; b.textContent = 'Tap again to erase everything'; return; } app.forget(); app.show('stats'); } });
   },
