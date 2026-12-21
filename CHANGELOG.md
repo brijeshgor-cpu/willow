@@ -2,6 +2,9 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.3.3 (2026-12-21): menu fits one screen
+Playtest feedback: the menu had to be scrolled on a phone held sideways. The modes are now two columns of tiles, the adaptive switch sits beside Bat, and How to play and Settings are in the header. The browser checks fail if the menu ever scrolls, down to 568 by 320. No gameplay changes.
+
 ## 0.3.2 (2026-12-21): high scores
 The statistics page opens with the best result in every mode, including modes not played yet. Replaces the "Bests" table lower down. No gameplay changes.
 

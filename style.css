@@ -74,3 +74,14 @@ a.go { text-decoration: none; }
 #panel.over .facts { grid-template-columns: repeat(4, auto); }
 
 .tops td:last-child { font-size: 20px; font-weight: 700; white-space: nowrap; padding-left: 14px; } .tops td.dim { font-size: 15px; font-weight: 500; color: var(--dim); } .tops small { display: block; color: var(--dim); font-size: 14px; }
+
+/* menu: everything on one landscape phone screen, no scrolling */
+#panel.menu { width: max(66%, min(440px, 100%)); max-width: 640px; } #panel.menu .head { gap: 8px; } #panel.menu h1 { flex: 1; } #panel.menu .head .chip { margin: 0; }
+.start { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; } .start .go span { text-align: right; line-height: 1.15; }
+.adapt { display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.2; } .adapt small { display: block; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tiles button { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-content: center; text-align: left; min-height: 56px; padding: 6px 12px; border-radius: 10px; background: var(--raise); }
+.tiles b { font-size: 18px; line-height: 1.2; } .tiles em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .tiles small { grid-column: 1 / -1; font-size: 14px; line-height: 1.2; color: var(--dim); }
+.short #panel.menu h1 { font-size: 36px; } .tall #panel.menu { width: 100%; max-width: none; } .tall .start { grid-template-columns: 1fr; gap: 10px; }
+.short #panel.menu { padding-bottom: max(10px, var(--b)); padding-top: calc(10px + var(--t)); gap: 8px; } .short .tiles button { min-height: 52px; padding: 4px 12px; }
+.short .tiles { flex: 1 0 auto; max-height: 220px; grid-auto-rows: 1fr; }
+@media (max-height: 720px) { .tall #panel.menu { padding: 12px 18px max(10px, var(--b)); gap: 8px; } .tall .menu .go { min-height: 48px; } .tall .menu h1 { font-size: 36px; } .tall .start { gap: 6px; } .tall .tiles button { min-height: 50px; padding: 3px 12px; } }

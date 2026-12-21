@@ -11,11 +11,11 @@ const names = { adaptive: 'Endless, adaptive', ...Object.fromEntries(Object.valu
 export const screens = {
   menu(p, app) {
     const S = app.stats, bk = app.set.adaptive ? 'adaptive' : 'endless', D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
-    p.innerHTML = `<div><h1>Willow</h1><p class="dim">One bat. One wicket. How long can you last?</p></div>
-      <button class="go" data-a="play" data-v="endless">Bat<span>${S.best[bk] ? `Best ${S.best[bk]}` : 'Endless innings'}</span></button>
-      <div class="field" style="border:0;grid-template-columns:1fr auto;flex-shrink:0"><span>Adaptive bowler<br><small class="dim">Learns your weaknesses. Own best score.</small></span><button class="switch" role="switch" aria-label="Bowler learns your weaknesses" aria-checked="${app.set.adaptive}" data-a="adapt"></button></div>
-      <div class="list">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => `<button data-a="play" data-v="${k}"><b>${MODES[k].name}</b><small>${MODES[k].blurb}</small><em>${esc(best[k] ?? '')}</em></button>`).join('')}</div>
-      <div class="row"><button class="chip" data-a="go" data-v="how">How to play</button><button class="chip" data-a="go" data-v="stats">Statistics</button><button class="chip" data-a="go" data-v="settings">Settings</button></div>${/iPhone/.test(navigator.userAgent) && !navigator.standalone && self === top ? '<p class="dim">To hide the Safari bars, tap Share, then Add to Home Screen, and open Willow from there.</p>' : ''}`;
+    const tile = (a, v, name, blurb, em) => `<button data-a="${a}" data-v="${v}"><b>${name}</b><em>${esc(em ?? '')}</em><small>${blurb}</small></button>`;
+    p.innerHTML = `<div class="head"><h1>Willow</h1><button class="chip" data-a="go" data-v="how">How to play</button><button class="chip" data-a="go" data-v="settings">Settings</button></div>
+      <div class="start"><button class="go" data-a="play" data-v="endless">Bat<span>${S.best[bk] ? `Best ${S.best[bk]}` : 'Endless'}</span></button>
+      <div class="adapt"><span>Adaptive bowler<small class="dim">Learns your weaknesses</small></span><button class="switch" role="switch" aria-label="Adaptive bowler, learns your weaknesses" aria-checked="${app.set.adaptive}" data-a="adapt"></button></div></div>
+      <div class="tiles">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => tile('play', k, MODES[k].name, MODES[k].short, best[k])).join('')}${tile('go', 'stats', 'Statistics', 'High scores and form')}</div>`;
     click(p, { adapt: () => { app.set.adaptive = !app.set.adaptive; app.save(); const y = p.scrollTop; app.show('menu'); p.scrollTop = y; }, play: k => k === 'endless' ? app.endless() : (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
   },
   turn(p, app, go) {
@@ -62,7 +62,7 @@ export const screens = {
     p.innerHTML = head('How to play') + `<p>Your thumb moves the bat, all the time. Nothing is automatic: the ball goes where the blade sends it.</p>
       <div class="list"><button disabled><b>Block</b><small>Hold the bat still behind the ball. It drops dead at your feet.</small></button><button disabled><b>Drive</b><small>Lift the bat back, then sweep forward. Meet the ball as the blade passes straight down.</small></button><button disabled><b>Loft</b><small>Meet it earlier, with the blade already angled up. More reward, more risk.</small></button><button disabled><b>High balls</b><small>Raise your hands first, or drop the bat back and leave it. It only matters if it hits the stumps.</small></button></div>
       <h3>Where it goes</h3><ul class="zones">${Object.values(ZONE_TYPES).map(z => `<li><i style="background:repeating-linear-gradient(120deg,${z.color} 0 6px,#14191B 6px 11px)"></i>${z.label === 'OUT' ? 'You are out' : z.label === '1' ? '1 run' : z.label + ' runs'}</li>`).join('')}</ul><p class="dim">Zones only count after you have hit the ball. A ball that stops first is a dot.</p>
-      <button class="go" data-a="nets">Practise in the nets</button>`;
+      <button class="go" data-a="nets">Practise in the nets</button>${/iPhone/.test(navigator.userAgent) && !navigator.standalone && self === top ? '<p class="dim">To hide the Safari bars, tap Share, then Add to Home Screen, and open Willow from there.</p>' : ''}`;
     click(p, { back: app.menu, nets: () => app.show('nets') });
   },
   stats(p, app) {

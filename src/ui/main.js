@@ -104,7 +104,7 @@ app.menu = () => { app.inn = null; replay = null; path = null; app.state = 'menu
 app.replay = which => { const f = which === 'out' ? shotFrames : bestShot?.frames; if (!f?.length) return; replay = { f, t: 0 }; hide(); $('skip').hidden = false; view.trail.length = 0; };
 const endReplay = () => { replay = null; $('skip').hidden = true; app.show('over'); };
 $('skip').onclick = endReplay; $('pause').onclick = () => app.pause();
-app.show = (name, arg) => { const p = $('panel'); app.screen = name; p.className = name === 'over' ? 'over' : ''; p.hidden = false; $('hud').hidden = true; screens[name](p, app, arg); p.scrollTop = 0; };
+app.show = (name, arg) => { const p = $('panel'); app.screen = name; p.className = name === 'over' || name === 'menu' ? name : ''; p.hidden = false; $('hud').hidden = true; screens[name](p, app, arg); p.scrollTop = 0; };
 const hide = () => { $('panel').hidden = true; if (app.inn) $('hud').hidden = false; };
 app.applySettings = () => { const s = app.set, m = s.theme !== 'auto' ? s.theme : root.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); root.dataset.mode = m; document.querySelector('meta[name=theme-color]').content = m === 'light' ? '#E4ECE8' : '#101B20'; view.mode = m; view.lefty = s.lefty; document.body.classList.toggle('flipped', s.lefty); app.save(); resize(); };
 app.netsChanged = () => { app.save(); if (app.inn?.rules.nets) app.netsDirty = true; };
