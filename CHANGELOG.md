@@ -2,6 +2,12 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.1.1 (2026-12-21): landscape on phones
+- On a phone held upright the game is drawn a quarter turn clockwise, so it fills the screen even with rotation lock on. Touches are mapped back to match. Settings can turn it off.
+- The lab links to the game. A first-time player had landed there with no way through.
+- A new version now loads itself when it arrives at the menu, and is never assembled from stale browser cache.
+- No physics changes.
+
 ## 0.1.0 (2026-12-21): phases 1 to 4
 
 ### Physics decisions

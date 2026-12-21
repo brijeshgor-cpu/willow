@@ -81,8 +81,10 @@ function hint() {
 }
 
 // ---- flow
+// A phone held upright: play sideways from the first innings on, and stay that way so menus do not flip about.
+const upright = () => app.set.sideways && innerHeight > innerWidth && innerWidth < 600 && matchMedia('(pointer: coarse)').matches;
 app.start = (mode, extra = {}) => {
-  sound.wake(); app.mode = mode; app.extra = extra; const day = dayKey(), R = { ...mode, ...extra };
+  sound.wake(); if (upright() && !app.side) { app.side = true; resize(); app.state = 'menu'; return app.show('turn', () => app.start(mode, extra)); } app.mode = mode; app.extra = extra; const day = dayKey(), R = { ...mode, ...extra };
   const seed = R.daily ? hashSeed('willow-daily-' + day) : (Math.random() * 2 ** 32) >>> 0;
   if (R.nets) { const n = app.nets; Object.assign(R, { types: n.type === 'any' ? null : [n.type], mph: n.type === 'any' ? undefined : n.speed, repeat: n.repeat, pitch: n.pitch, level: 60 }); }
   app.inn = new Innings(R, seed, { onEvent: events }); app.day = day; app.key = R.chase || R.id; app.bestAtStart = app.stats.best[app.key] || 0; app.beaten = false; app.pendingMilestone = 0;
@@ -122,8 +124,13 @@ function frame(now) {
   view.draw(blend(prev, cur, app.state === 'paused' ? 1 : loop.alpha()), { dt, now, stick: play ? input.drawn() : null, keepBall: play && inn.phase === 'after' && inn.world.done?.result === 'dot', cue: q, cueY: inn?.delivery.y, path: ready ? path : null, over: overlay });
 }
 function resize() {
-  const cs = getComputedStyle(root), px = n => parseFloat(cs.getPropertyValue(n)) || 0, probe = resize.p ||= (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.append(d); return d; })(), p = getComputedStyle(probe);
-  const safe = { t: parseFloat(p.paddingTop) || px('--none'), r: parseFloat(p.paddingRight) || 0, b: parseFloat(p.paddingBottom) || 0, l: parseFloat(p.paddingLeft) || 0 }, w = innerWidth, h = innerHeight, tall = h > w;
+  const probe = resize.p ||= (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; root.append(d); return d; })(), p = getComputedStyle(probe);
+  const dev = { t: parseFloat(p.paddingTop) || 0, r: parseFloat(p.paddingRight) || 0, b: parseFloat(p.paddingBottom) || 0, l: parseFloat(p.paddingLeft) || 0 };
+  const side = !!app.side && upright(), vw = innerWidth, w = side ? innerHeight : vw, h = side ? vw : innerHeight, tall = h > w;
+  const safe = side ? { t: dev.r, r: dev.b, b: dev.l, l: dev.t } : dev; // turned a quarter clockwise, the phone's top is our left
+  input.map = side ? e => ({ x: e.clientY, y: vw - e.clientX }) : e => ({ x: e.clientX, y: e.clientY });
+  root.classList.toggle('side', side); root.classList.toggle('tall', tall); root.classList.toggle('short', h <= 420);
+  root.style.setProperty('--lw', w + 'px'); root.style.setProperty('--lh', h + 'px'); for (const k in safe) root.style.setProperty('--' + k, safe[k] + 'px');
   view.layout(w, h, safe); input.layout(w, h, safe);
   const st = root.style, xs = [view.sx(FIELD.left), view.sx(FIELD.right)].sort((a, b) => a - b), pad = tall ? 10 : 14; // score sits inside the zones
   st.setProperty('--hx', xs[0] + pad + 'px'); st.setProperty('--hr', w - xs[1] + pad + 'px'); st.setProperty('--hy', (tall ? view.ground + 0.62 * view.s + 14 : view.sy(FIELD.top) + 9) + 'px'); st.setProperty('--ly', (tall ? view.ground + 0.62 * view.s + 74 : view.ground + 0.27 * view.s) + 'px'); st.setProperty('--pt', Math.min(h * 0.5, view.ground + 0.62 * view.s) + 'px');
@@ -142,4 +149,7 @@ new MutationObserver(() => app.applySettings()).observe(root, { attributes: true
 app.CHASES = CHASES; app.AWARDS = AWARDS; app.input = input; app.enable = v => { input.enabled = v; }; input.enabled = true;
 app.applySettings(); app.menu(); document.fonts?.ready.then(() => view.paint()); requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('debug')) window.WILLOW = { app, view, input };
-if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && self === top) {
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && app.state === 'menu') location.reload(); }); // a new version arrived
+}

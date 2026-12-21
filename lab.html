@@ -10,6 +10,6 @@ aside { padding: 14px 16px 40px; } details { border-bottom: 1px solid var(--rule
 aside label { display: grid; grid-template-columns: 1fr 84px; gap: 0 10px; font-size: 15px; } aside label input[type=range] { grid-column: 1 / -1; } aside input[type=number] { width: 84px; background: var(--raise); border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px; }
 @media (max-width: 860px) { body { display: block; } #stage { height: 78vh; position: static; } }
 </style></head><body>
-<section id="stage"><canvas id="c"></canvas><div id="bar"></div><dl id="out"></dl></section>
+<section id="stage"><canvas id="c"></canvas><div id="bar"><a class="go" href="./" style="width:auto;min-height:40px;font-size:18px">Play the game</a></div><dl id="out"></dl></section>
 <aside><h2>Physics lab</h2><p class="dim">For development. Changes apply to the next ball and last until you reload; copy them into src/config.js to keep them.</p><div id="params"></div></aside>
 <script type="module" src="src/ui/lab.js"></script></body></html>

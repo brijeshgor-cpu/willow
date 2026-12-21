@@ -1,7 +1,7 @@
 // Pointer input to one stick vector in the unit disc (x right, y up). Both schemes feed the same bat controller.
 // Joystick: absolute, springs to guard when released. Swipe: the bat follows the finger or mouse and stays put.
 export class Input {
-  constructor(el, view, settings) { this.el = el; this.view = view; this.set = settings; this.x = 0; this.y = 0; this.id = null; this.r = 60; this.base = this.home = { x: 0, y: 0 }; this.enabled = false; this.onFirst = null;
+  constructor(el, view, settings) { this.el = el; this.view = view; this.set = settings; this.x = 0; this.y = 0; this.id = null; this.r = 60; this.base = this.home = { x: 0, y: 0 }; this.enabled = false; this.map = e => ({ x: e.clientX, y: e.clientY }); // screen to layout, replaced when the game is drawn sideways
     const on = (t, f) => el.addEventListener(t, f, { passive: false });
     on('pointerdown', e => this.down(e)); on('pointermove', e => this.move(e)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(t, e => this.up(e));
     for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) on(t, e => e.preventDefault());
@@ -10,18 +10,18 @@ export class Input {
   // Which side the controls live on; the rest of the screen is free for buttons and resting hands.
   mine(x) { return this.set.lefty ? x < this.w * 0.62 : x > this.w * 0.38; }
   down(e) {
-    if (!this.enabled || this.id !== null || !this.mine(e.clientX)) return; e.preventDefault(); this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
-    this.last = { x: e.clientX, y: e.clientY };
-    if (this.set.control === 'joystick') { const d = Math.hypot(e.clientX - this.home.x, e.clientY - this.home.y); this.base = d < this.r * 1.5 ? this.home : { x: e.clientX, y: e.clientY }; this.absolute(e); }
+    if (!this.enabled || this.id !== null) return; const p = this.map(e); if (!this.mine(p.x)) return; e.preventDefault(); this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    this.last = p;
+    if (this.set.control === 'joystick') { const d = Math.hypot(p.x - this.home.x, p.y - this.home.y); this.base = d < this.r * 1.5 ? this.home : p; this.absolute(e); }
   }
   move(e) {
     if (!this.enabled) return; const hover = this.set.control === 'swipe' && e.pointerType === 'mouse';
     if (e.pointerId !== this.id && !hover) return; e.preventDefault();
     if (this.set.control === 'joystick') return this.absolute(e);
-    if (this.last) { const k = this.set.sensitivity / (this.r * 1.25); this.put(this.x + (e.clientX - this.last.x) * k, this.y - (e.clientY - this.last.y) * k); } this.last = { x: e.clientX, y: e.clientY };
+    const p = this.map(e); if (this.last) { const k = this.set.sensitivity / (this.r * 1.25); this.put(this.x + (p.x - this.last.x) * k, this.y - (p.y - this.last.y) * k); } this.last = p;
   }
   absolute(e) {
-    let x = (e.clientX - this.base.x) / this.r, y = -(e.clientY - this.base.y) / this.r; const m = Math.hypot(x, y), z = this.set.deadzone;
+    const p = this.map(e); let x = (p.x - this.base.x) / this.r, y = -(p.y - this.base.y) / this.r; const m = Math.hypot(x, y), z = this.set.deadzone;
     if (m <= z) return this.put(0, 0); const k = (m - z) / (1 - z) * this.set.sensitivity / m; this.put(x * k, y * k);
   }
   put(x, y) { const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } this.x = x; this.y = y; }
