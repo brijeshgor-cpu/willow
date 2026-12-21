@@ -11,7 +11,8 @@ export class Innings {
   constructor(rules = {}, seed = 1, opts = {}) {
     this.rules = rules; this.seed = seed; this.P = opts.physics || PHYSICS;
     this.onEvent = opts.onEvent || (() => {});
-    this.bowler = new Bowler(this.P, new RNG(seed), { level: rules.level, types: rules.types, mph: rules.mph, pitch: PITCHES[rules.pitch || 'standard'] });
+    this.bowler = new Bowler(this.P, new RNG(seed), { level: rules.level, types: rules.types, mph: rules.mph, pitch: PITCHES[rules.pitch || 'standard'], scout: rules.adaptive ? opts.scout : null });
+    this.scout = rules.nets ? null : opts.scout; // it watches every real innings, but only bowls to you when asked
     this.world = new World(this.P, { field: FIELD, zones: ZONES, onEvent: e => this.onEvent(e) });
     this.runs = 0; this.balls = 0; this.log = []; this.out = null; this.phase = 'ready'; this.timer = TIMING.first; this.playTime = 0; this.milestones = [];
     this.delivery = this.pick();
@@ -36,7 +37,7 @@ export class Innings {
     const out = done.result === 'bowled' || done.result === 'caught', before = this.runs;
     this.balls++; this.runs += runs;
     const c = done.contact, ball = { type: this.delivery.type, mph: this.delivery.mph, runs, how: done.result, out, struck: done.struck, middle: c ? c.middle : null };
-    this.log.push(ball);
+    this.log.push(ball); this.scout?.learn(ball, done);
     for (const m of [50, 100, 150, 200, 300, 400, 500]) if (before < m && this.runs >= m) { this.milestones.push(m); this.onEvent({ type: 'milestone', value: m }); }
     if (out && !R.nets) { this.out = done.result; this.result = R.target || R.survive ? 'lost' : 'out'; }
     else if (R.target && this.runs >= R.target) this.result = 'won';

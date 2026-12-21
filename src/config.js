@@ -1,6 +1,6 @@
 // Every physical and tuning constant lives here. Units are SI (m, kg, s, rad) unless the name says otherwise.
 // Change a value, bump VERSION, re-run `npm test` and `npm run balance`, and log it in CHANGELOG.md.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const PHYSICS = {
   hz: 240,               // fixed simulation rate; rendering interpolates between ticks
@@ -92,6 +92,15 @@ export const BOWLING = {
   minReaction: 0.5,       // seconds from release to the crease
   maxCreaseHeight: 1.95,  // above this no batter could reach it
   attempts: 60,
+};
+
+export const ADAPT = {
+  memory: 0.88,        // each new ball of a type fades the older ones: about the last 8 count
+  timingMemory: 0.92, prior: 3, minBalls: 10, // nothing is adapted until it has seen this many recent balls
+  par: 0.15,           // failure rate treated as normal, so one mistake by a good player is not a weakness
+  least: 0.5, most: 2, maxShare: 0.28,      // limits on how far any type's frequency can move
+  surprise: 0.3,       // share of balls chosen with no adaptation at all, so the bowler stays unpredictable
+  swing: 5, offAngle: 0.4, offShare: 0.3, hitsFull: 0.35,
 };
 
 export const RULES = {

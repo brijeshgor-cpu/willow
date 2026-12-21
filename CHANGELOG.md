@@ -2,6 +2,17 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.3.0 (2026-12-21): adaptive bowler
+Optional switch under **Bat**. It has its own best score, so the normal record stays comparable. No changes to batting, bounce or zones.
+
+- **What it learns.** For each delivery type, how often you get out or play a dot; whether you swing too early or too late; whether you keep hitting full balls to the boundary. Recent balls count most. It watches every innings except nets, even with the switch off, and is saved on the device. Resetting statistics clears it.
+- **What it changes.** Only how often each type is bowled. Each choice uses finished balls and is fixed before release. Nothing changes until it has seen about 10 recent balls.
+- **Limits.** 30% of balls ignore it, no type passes 28% of the adapted mix, and every type still comes.
+- **Timing.** Read from where the bat was when the ball reached or passed it. A leave or a still bat is not counted.
+- **Results panel** says what the bowler has noticed, in at most two points.
+- **Effect.** Thumb-like batter, 600 innings: average 14.0 with the learning switched off (random numbers otherwise used the same way), 11.5 with it on, about 18% harder. Most of that comes from the weakness part. Changing the limits moved it very little.
+- Found in testing: a good player's single mistake was read as a big weakness, so failure rates are now compared with at least 15%. A touch after the ball had gone past was read as good timing; it now counts as late.
+
 ## 0.2.0 (2026-12-21): power from the thumb
 Playtest feedback: fours and sixes were too hard, with not enough momentum. Measured with a thumb-like swipe (0.24 s, three quarters of the stick, 45 ms timing error, each version at its own best timing, 45 innings):
 

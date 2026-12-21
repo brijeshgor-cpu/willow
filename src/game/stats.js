@@ -17,7 +17,7 @@ export const AWARDS = {
 
 export function record(S, inn, day) {
   const R = inn.rules; if (R.nets || !inn.balls) return { best: false, awards: [] };
-  const key = R.chase || R.id, won = [], give = k => { if (!S.awards[k]) { S.awards[k] = day; won.push(k); } };
+  const key = R.key || R.chase || R.id, won = [], give = k => { if (!S.awards[k]) { S.awards[k] = day; won.push(k); } };
   S.innings++; S.runs += inn.runs; S.balls += inn.balls; S.high = Math.max(S.high, inn.runs); S.longest = Math.max(S.longest, inn.balls);
   if (inn.out) { S.outs++; S.dismissals[inn.out]++; }
   if (inn.runs >= 200) S.doubles++; else if (inn.runs >= 100) S.hundreds++; else if (inn.runs >= 50) S.fifties++;

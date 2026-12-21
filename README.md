@@ -11,7 +11,7 @@ One bat. One wicket. How long can you last? A physics-based cricket game in plai
 |---|---|
 | `src/config.js` | Every physical constant, the zones and pitch types |
 | `src/physics/` | Bat and its controller, swept collision, wicket, zones, one-ball world |
-| `src/game/` | Bowling, difficulty, innings rules, modes, statistics, saving. No browser code, so it can be packaged or run in Node |
+| `src/game/` | Bowling, adaptive bowling, difficulty, innings rules, modes, statistics, saving. No browser code, so it can be packaged or run in Node |
 | `src/ui/` | Renderer, batter animation, input, sound, screens, lab |
 | `tools/`, `tests/` | Automated batters, reports and tests |
 

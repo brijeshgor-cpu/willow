@@ -1,21 +1,22 @@
 // Menus and results. Each screen fills the panel; text that comes from saved data is escaped.
 import { MODES, CHASES, dayKey } from '../game/modes.js';
 import { TYPES } from '../game/difficulty.js';
-import { AWARDS, average, strikeRate, strengths, blank } from '../game/stats.js';
+import { AWARDS, average, strikeRate, strengths } from '../game/stats.js';
 import { PITCHES, ZONE_TYPES } from '../config.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), fact = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
 const click = (p, map) => { p.onclick = e => { const b = e.target.closest('[data-a]'); if (b) map[b.dataset.a]?.(b.dataset.v, b); }; };
 const head = (t, a = 'back', l = 'Back') => `<div class="head"><h2>${t}</h2><button class="chip" data-a="${a}">${l}</button></div>`;
-const names = { ...Object.fromEntries(Object.values(MODES).map(m => [m.id, m.name])), ...Object.fromEntries(CHASES.map(c => [c.id, c.name])) };
+const names = { adaptive: 'Endless, adaptive', ...Object.fromEntries(Object.values(MODES).map(m => [m.id, m.name])), ...Object.fromEntries(CHASES.map(c => [c.id, c.name])) };
 
 export const screens = {
   menu(p, app) {
-    const S = app.stats, D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
+    const S = app.stats, bk = app.set.adaptive ? 'adaptive' : 'endless', D = S.daily, today = D.results[dayKey()], best = { six: S.best.six, daily: today?.runs, hundred: S.hundred.balls && `${S.hundred.balls} balls`, chase: `${CHASES.filter(c => S.chases[c.id]?.won).length}/4` };
     p.innerHTML = `<div><h1>Willow</h1><p class="dim">One bat. One wicket. How long can you last?</p></div>
-      <button class="go" data-a="play" data-v="endless">Bat<span>${S.best.endless ? `Best ${S.best.endless}` : 'Endless innings'}</span></button>
+      <button class="go" data-a="play" data-v="endless">Bat<span>${S.best[bk] ? `Best ${S.best[bk]}` : 'Endless innings'}</span></button>
+      <div class="field" style="border:0;grid-template-columns:1fr auto;flex-shrink:0"><span>Adaptive bowler<br><small class="dim">Learns your weaknesses. Own best score.</small></span><button class="switch" role="switch" aria-label="Bowler learns your weaknesses" aria-checked="${app.set.adaptive}" data-a="adapt"></button></div>
       <div class="list">${['six', 'daily', 'hundred', 'chase', 'nets'].map(k => `<button data-a="play" data-v="${k}"><b>${MODES[k].name}</b><small>${MODES[k].blurb}</small><em>${esc(best[k] ?? '')}</em></button>`).join('')}</div>
       <div class="row"><button class="chip" data-a="go" data-v="how">How to play</button><button class="chip" data-a="go" data-v="stats">Statistics</button><button class="chip" data-a="go" data-v="settings">Settings</button></div>${/iPhone/.test(navigator.userAgent) && !navigator.standalone && self === top ? '<p class="dim">To hide the Safari bars, tap Share, then Add to Home Screen, and open Willow from there.</p>' : ''}`;
-    click(p, { play: k => (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
+    click(p, { adapt: () => { app.set.adaptive = !app.set.adaptive; app.save(); const y = p.scrollTop; app.show('menu'); p.scrollTop = y; }, play: k => k === 'endless' ? app.endless() : (k === 'chase' || k === 'nets' ? app.show(k) : app.start(MODES[k])), go: k => app.show(k) });
   },
   turn(p, app, go) {
     p.innerHTML = `<div class="head turn"><svg viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="24" width="60" height="32" rx="6"/><path d="M60 36v8" stroke-width="3"/></svg><div><h2>Turn your phone</h2><p class="dim">Hold it sideways, so this text is the right way up.</p></div></div><button class="go" data-a="go">Ready</button>`;
@@ -43,12 +44,13 @@ export const screens = {
     click(p, { resume: app.resume, again: app.again, menu: app.menu, settings: () => app.show('settings', 'pause'), nets: () => app.show('nets') });
   },
   over(p, app) {
-    const i = app.inn, R = i.rules, r = app.result, won = i.result === 'won', L = i.log, n = v => L.filter(b => b.runs === v).length;
+    const i = app.inn, R = i.rules, r = app.result, won = i.result === 'won', L = i.log, plan = app.scout.notes(), n = v => L.filter(b => b.runs === v).length;
     const title = won ? (R.survive ? 'Survived' : R.id === 'hundred' ? 'A hundred!' : 'Target reached') : R.target || R.survive ? (i.out ? (i.out === 'bowled' ? 'Bowled' : 'Out') + (R.survive ? '' : `, ${R.target - i.runs} short`) : `${R.target - i.runs} short`) : i.out === 'bowled' ? 'Bowled' : i.out ? 'Hit into an out zone' : 'Over complete';
     p.innerHTML = `<div><p class="${won ? 'best' : 'dim'}">${title}</p><div class="big">${i.runs}</div>${r.best ? `<p class="best">New personal best${r.old ? `, up from ${r.old}` : ''}</p>` : app.bestAtStart ? `<p class="dim">Best ${app.bestAtStart}</p>` : ''}</div>
       ${R.balls === 6 ? `<div class="over6">${L.map(b => `<b class="n${b.out ? 'W' : b.runs}">${b.out ? 'W' : b.runs || '•'}</b>`).join('')}</div>` : ''}
       <dl class="facts">${fact('Balls', i.balls)}${fact('Strike rate', Math.round(strikeRate(i.runs, i.balls)))}${fact('Fours', n(4))}${fact('Sixes', n(6))}</dl>
       ${r.awards.length ? `<p class="best">${r.awards.map(k => AWARDS[k][0]).join(', ')} unlocked</p>` : ''}${R.daily ? `<p class="dim">${app.stats.daily.streak} day streak. Your first try of the day is the one that counts: ${app.stats.daily.results[app.day]?.runs ?? i.runs}.</p>` : ''}
+      ${R.adaptive ? `<p>${plan.length ? `<b>The bowler's plan for you.</b> ${plan.join(' ')}` : '<b>The bowler is still watching you.</b> It needs a few more balls before it changes anything.'}</p>` : ''}
       <button class="go" data-a="again">${won || R.balls ? 'Play again' : 'Bat again'}</button>
       <div class="row">${app.hasOut ? '<button class="chip" data-a="rep" data-v="out">Replay the wicket</button>' : ''}${app.hasShot ? '<button class="chip" data-a="rep" data-v="shot">Replay best shot</button>' : ''}${R.daily ? '<button class="chip" data-a="share">Share result</button>' : ''}<button class="chip" data-a="menu">Menu</button></div>`;
     click(p, { again: app.again, menu: app.menu, rep: v => app.replay(v), share: async (_, b) => {
@@ -65,7 +67,7 @@ export const screens = {
   },
   stats(p, app) {
     const S = app.stats, av = average(S), st = strengths(S), max = Math.max(1, ...Object.values(S.types).map(t => t.balls ? t.runs / t.balls : 0));
-    if (!S.innings) { p.innerHTML = head('Statistics') + '<p class="dim">Your numbers appear here after your first innings.</p><button class="go" data-a="play">Bat</button>'; return click(p, { back: app.menu, play: () => app.start(MODES.endless) }); }
+    if (!S.innings) { p.innerHTML = head('Statistics') + '<p class="dim">Your numbers appear here after your first innings.</p><button class="go" data-a="play">Bat</button>'; return click(p, { back: app.menu, play: app.endless }); }
     p.innerHTML = head('Statistics') + `<dl class="facts">${fact('Highest', S.high)}${fact('Average', av === null ? 'Not out' : av.toFixed(1))}${fact('Strike rate', Math.round(strikeRate(S.runs, S.balls)))}${fact('Runs', S.runs)}${fact('Innings', S.innings)}${fact('Balls', S.balls)}${fact('Longest', `${S.longest} balls`)}${fact('Fours', S.fours)}${fact('Sixes', S.sixes)}${fact('Fifties', S.fifties)}${fact('Hundreds', S.hundreds)}${fact('Doubles', S.doubles)}${fact('Boundaries in a row', S.streakBest)}${fact('Bowled', S.dismissals.bowled)}${fact('Hit out', S.dismissals.caught)}${fact('Best daily streak', S.daily.best)}</dl>
       ${st.length > 1 ? `<p>You play <b>${st[0].name.toLowerCase()}</b> balls best. <b>${st.at(-1).name}</b> gives you the most trouble: out ${st.at(-1).outs} times in ${st.at(-1).balls} balls.</p>` : '<p class="dim">Face at least 8 balls of two types to see your strengths.</p>'}
       <h3>Runs a ball, by delivery</h3><div class="bars">${Object.entries(S.types).filter(([k]) => TYPES[k]).sort((a, b) => b[1].runs / b[1].balls - a[1].runs / a[1].balls).map(([k, t]) => `<span>${TYPES[k].name}</span><u><i style="width:${t.runs / t.balls / max * 100}%"></i></u><span>${(t.runs / t.balls).toFixed(1)}, out ${t.outs}/${t.balls}</span>`).join('')}</div>
@@ -73,7 +75,7 @@ export const screens = {
       <h3>Achievements</h3><div class="awards">${Object.entries(AWARDS).map(([k, [n, d]]) => `<div class="${S.awards[k] ? '' : 'no'}"><b>${n}</b><small>${S.awards[k] ? esc(S.awards[k]) : d}</small></div>`).join('')}</div>
       <h3>Recent innings</h3><table><tr><th>Mode</th><th>Runs</th><th>Balls</th><th>Out</th></tr>${S.history.slice(0, 12).map(h => `<tr><td>${esc(names[h.m] || h.m)}</td><td>${esc(h.r)}</td><td>${esc(h.b)}</td><td>${h.o === 'caught' ? 'hit out' : esc(h.o || 'not out')}</td></tr>`).join('')}</table>
       <div class="row"><button class="chip" data-a="wipe">Reset statistics</button></div>`;
-    let sure = false; click(p, { back: app.menu, wipe: (_, b) => { if (!sure) { sure = true; b.textContent = 'Tap again to erase everything'; return; } app.stats = blank(); app.saveStats(); app.show('stats'); } });
+    let sure = false; click(p, { back: app.menu, wipe: (_, b) => { if (!sure) { sure = true; b.textContent = 'Tap again to erase everything'; return; } app.forget(); app.show('stats'); } });
   },
   settings(p, app, from) {
     const s = app.set, chips = (k, o) => `<div class="field"><span>${{ control: 'Controls', theme: 'Theme', replay: 'Wicket replay', lefty: 'Play from' }[k]}</span><div class="row">${o.map(([v, l]) => `<button class="chip" data-a="pick" data-v="${k}:${v}" aria-pressed="${String(s[k]) === String(v)}">${l}</button>`).join('')}</div></div>`;

@@ -3,6 +3,7 @@
 import { World } from '../physics/world.js';
 import { BOWLING as C, FIELD } from '../config.js';
 import { TYPES, levelFor } from './difficulty.js';
+import { ADAPT } from '../config.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -46,9 +47,10 @@ function aim(P, d, speed, target, atCrease) {
 export class Bowler {
   constructor(P, rng, opts = {}) { this.P = P; this.rng = rng; this.opts = opts; this.recent = []; }
 
-  // opts: types (restrict), mph (fix), pitch (condition multipliers)
+  // opts: types (restrict), mph (fix), pitch (condition multipliers), scout (adaptive bowling)
   next(score = 0, wantThreat = null, tries = 0) {
-    const L = levelFor(this.opts.level ?? score), r = this.rng, pitch = this.opts.pitch || {}, w = { ...L.w };
+    const L = levelFor(this.opts.level ?? score), r = this.rng, pitch = this.opts.pitch || {}, scout = this.opts.scout;
+    const w = { ...(scout && r.next() >= ADAPT.surprise ? scout.adjust(L.w) : L.w) };
     if (this.opts.types) for (const t in w) w[t] = this.opts.types.includes(t) ? 1 : 0;
     else for (const t of this.recent) w[t] *= 0.55;
     wantThreat ??= r.next() < L.threat; // decided first, so the mix follows the difficulty table

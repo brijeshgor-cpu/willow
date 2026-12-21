@@ -46,9 +46,9 @@ export const BOTS = {
   },
 };
 
-export function playInnings(bot, seed, rules = {}, cap = 300) {
+export function playInnings(bot, seed, rules = {}, cap = 300, scout = null) {
   const r = new RNG(seed * 7919 + 13); let plan = null;
-  const inn = new Innings(rules, seed, { onEvent: e => { if (e.type === 'release') plan = BOTS[bot](e.delivery, r); if (e.type === 'ready') plan = null; } });
+  const inn = new Innings(rules, seed, { scout, onEvent: e => { if (e.type === 'release') plan = BOTS[bot](e.delivery, r); if (e.type === 'ready') plan = null; } });
   while (!inn.over && inn.balls < cap) { const s = plan && inn.phase === 'live' ? plan(inn.world.time) : [0, 0]; inn.setStick(s[0], s[1]); inn.step(); }
   return inn;
 }

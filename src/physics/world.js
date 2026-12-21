@@ -23,7 +23,7 @@ export class World {
     this.ball = { m: B.mass, r: B.radius, I: 0.4 * B.mass * B.radius ** 2, x: d.x, y: d.y, vx: d.vx, vy: d.vy, w: d.spin || 0,
       a: 0, lift: d.lift || 0, e: d.restitution ?? this.P.pitch.restitution, mu: d.friction ?? this.P.pitch.friction, seam: d.seam || 0,
       bounces: 0, struck: false, rolling: false, live: true };
-    this.time = 0; this.landed = false; this.struckAt = null; this.done = null; this.contact = null; this.contacts = [];
+    this.time = 0; this.landed = false; this.passed = null; this.top = 0; this.struckAt = null; this.done = null; this.contact = null; this.contacts = [];
     this.wicket.reset();
   }
   emit(type, data) { this.onEvent({ type, tick: this.tick, ...data }); }
@@ -45,6 +45,8 @@ export class World {
     } else bat.advance(dt);
     if (!this.noBat) { bat.collideGround(); if (b && b.live) this.separate(b); }
     this.wicket.step(dt, P.gravity);
+    if (b && !b.struck) this.top = Math.max(this.top, bat.w); // fastest forward swing so far
+    if (b && !this.passed && !b.struck && b.x < P.stance.x) this.passed = { a: bat.a, w: bat.w }; // where the bat was as the ball went by
     if (b && !this.done) this.adjudicate(b);
     this.tick++;
   }
@@ -143,7 +145,7 @@ export class World {
   }
   finish(result, zone, at) {
     if (this.done) return; // each delivery is resolved once
-    this.done = { result, zone, time: this.time, struck: this.ball.struck, x: at?.x ?? this.ball.x, y: at?.y ?? this.ball.y, contact: this.contact };
+    this.done = { result, zone, time: this.time, struck: this.ball.struck, x: at?.x ?? this.ball.x, y: at?.y ?? this.ball.y, contact: this.contact, passed: this.passed, top: this.top };
     this.emit('result', { done: this.done });
   }
   adjudicate(b) {

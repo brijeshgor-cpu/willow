@@ -5,6 +5,7 @@ import { MODES, CHASES, dayKey } from '../game/modes.js';
 import { TYPES } from '../game/difficulty.js';
 import { AWARDS, blank, record, strikeRate } from '../game/stats.js';
 import { DEFAULTS, load, save } from '../game/save.js';
+import { Scout, blankScout } from '../game/adaptive.js';
 import { hashSeed } from '../rng.js';
 import { PHYSICS, RULES, BOWLING, FIELD } from '../config.js';
 import { preview } from '../game/bowling.js';
@@ -19,13 +20,15 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const app = {
   set: load('settings', { ...DEFAULTS, control: fine ? 'swipe' : 'joystick' }), stats: load('stats', blank()),
   nets: load('nets', { type: 'good', speed: 65, slow: false, repeat: false, path: true, info: true, pitch: 'standard' }),
-  state: 'menu', inn: null, mode: MODES.endless,
+  scout: new Scout(load('scout', blankScout())), state: 'menu', inn: null, mode: MODES.endless,
 };
 const view = new View($('field')), input = new Input($('field'), view, app.set), sound = new Sound(app.set);
 const idle = new World(PHYSICS, { field: FIELD }); // the batter behind the menus
 let prev = null, cur = idle.frame(), rec = [], replay = null, shotFrames = null, bestShot = null, path = null, callTimer = 0, animT = 0;
 app.save = () => { save('settings', app.set); save('nets', app.nets); };
-app.saveStats = () => save('stats', app.stats);
+app.saveStats = () => { save('stats', app.stats); save('scout', app.scout.mem); };
+app.endless = () => app.start(MODES.endless, app.set.adaptive ? { adaptive: true, key: 'adaptive' } : {});
+app.forget = () => { app.stats = blank(); app.scout.mem = blankScout(); app.saveStats(); };
 
 // ---- simulation
 const loop = new FixedStep(1 / PHYSICS.hz, () => {
@@ -87,7 +90,7 @@ app.start = (mode, extra = {}) => {
   sound.wake(); if (upright() && !app.side) { app.side = true; resize(); app.state = 'menu'; return app.show('turn', () => app.start(mode, extra)); } app.mode = mode; app.extra = extra; const day = dayKey(), R = { ...mode, ...extra };
   const seed = R.daily ? hashSeed('willow-daily-' + day) : (Math.random() * 2 ** 32) >>> 0;
   if (R.nets) { const n = app.nets; Object.assign(R, { types: n.type === 'any' ? null : [n.type], mph: n.type === 'any' ? undefined : n.speed, repeat: n.repeat, pitch: n.pitch, level: 60 }); }
-  app.inn = new Innings(R, seed, { onEvent: events }); app.day = day; app.key = R.chase || R.id; app.bestAtStart = app.stats.best[app.key] || 0; app.beaten = false; app.pendingMilestone = 0;
+  app.inn = new Innings(R, seed, { onEvent: events, scout: app.scout }); app.day = day; app.key = R.key || R.chase || R.id; app.bestAtStart = app.stats.best[app.key] || 0; app.beaten = false; app.pendingMilestone = 0;
   bestShot = null; shotFrames = null; replay = null; rec = []; prev = null; cur = app.inn.world.frame(); input.reset(); hide(); app.state = 'play'; $('hud').hidden = false; call(''); hud(); cue(); hint(); resize();
 };
 app.again = () => app.start(app.mode, app.extra);
@@ -142,7 +145,7 @@ addEventListener('pagehide', () => app.pause()); addEventListener('blur', () => 
 addEventListener('pointerdown', () => sound.wake(), true);
 addEventListener('keydown', e => {
   const t = e.target.tagName; if (e.key === 'Escape') return replay ? endReplay() : app.state === 'play' ? app.pause() : app.state === 'paused' ? app.resume() : app.state === 'over' || app.screen !== 'menu' ? app.menu() : 0;
-  if ((e.key === ' ' || e.key === 'Enter') && t !== 'BUTTON' && t !== 'SELECT' && t !== 'INPUT') { e.preventDefault(); if (replay) endReplay(); else if (app.state === 'over') app.again(); else if (app.state === 'paused') app.resume(); else if (app.state === 'menu' && app.screen === 'menu') app.start(MODES.endless); }
+  if ((e.key === ' ' || e.key === 'Enter') && t !== 'BUTTON' && t !== 'SELECT' && t !== 'INPUT') { e.preventDefault(); if (replay) endReplay(); else if (app.state === 'over') app.again(); else if (app.state === 'paused') app.resume(); else if (app.state === 'menu' && app.screen === 'menu') app.endless(); }
 });
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => app.applySettings());
 new MutationObserver(() => app.applySettings()).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
