@@ -2,6 +2,9 @@
 
 Physics decisions, parameter changes, test results and known limits. Bump `VERSION` in `src/config.js` and `CACHE` in `sw.js` with every release.
 
+## 0.3.1 (2026-12-21): new app icon
+One bat and one ball, drawn large enough to read on a Home Screen, with a smaller version for round Android icons. No gameplay changes.
+
 ## 0.3.0 (2026-12-21): adaptive bowler
 Optional switch under **Bat**. It has its own best score, so the normal record stays comparable. No changes to batting, bounce or zones.
 
